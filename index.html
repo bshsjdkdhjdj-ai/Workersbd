@@ -1,0 +1,4383 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>Worker - ড্যাশবোর্ড</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js">
+    </script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* ----- ৫ম প্রজন্মের ডিজাইন — স্মুথ, নরম, লাইট থিম (ডিফল্ট) ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+            background: #f0f4fa;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            transition: background 0.3s, color 0.3s;
+            overflow: hidden;
+            background: #f0f4fa;
+            color: #1a2634;
+        }
+
+        /* ------ হালকা থিম (ডিফল্ট) ------ */
+        .app-container {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid rgba(0, 180, 255, 0.20);
+            box-shadow: 0 20px 60px rgba(0, 20, 40, 0.08), 0 8px 24px rgba(0, 20, 40, 0.04);
+            border-radius: 64px;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1);
+        }
+
+        .dashboard-header {
+            border-bottom-color: rgba(0, 0, 0, 0.04);
+        }
+
+        /* ১. বাটন গুলো নীল (primary color) */
+        .btn {
+            background: rgba(0, 180, 255, 0.06);
+            border-color: rgba(0, 180, 255, 0.15);
+            color: #1a2a3a;
+            box-shadow: 0 2px 8px rgba(0, 20, 40, 0.02);
+            transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1);
+        }
+
+        .btn:hover {
+            background: rgba(0, 180, 255, 0.14);
+            border-color: #00aaff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.20);
+            transform: translateY(-3px);
+        }
+
+        .btn-dashboard {
+            background: #00aaff;
+            border-color: #00aaff;
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.30);
+        }
+
+        .btn-dashboard:hover {
+            background: #33bbff;
+            border-color: #33bbff;
+            box-shadow: 0 8px 28px rgba(0, 180, 255, 0.40);
+        }
+
+        .search-trigger {
+            background: rgba(0, 180, 255, 0.06);
+            border-color: rgba(0, 180, 255, 0.15);
+            color: #1a2a3a;
+        }
+
+        .search-trigger:hover {
+            background: rgba(0, 180, 255, 0.14);
+            border-color: #00aaff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.15);
+        }
+
+        .search-input-wrapper {
+            background: rgba(0, 180, 255, 0.04);
+            border-color: rgba(0, 180, 255, 0.12);
+        }
+
+        .search-input-wrapper input {
+            color: #1a2a3a;
+        }
+
+        .search-input-wrapper input::placeholder {
+            color: #8a9aaa;
+        }
+
+        .dashboard-content {
+            background: rgba(255, 255, 255, 0.50);
+            border-color: rgba(0, 180, 255, 0.06);
+            color: #1a2a3a;
+        }
+
+        .job-item {
+            background: rgba(255, 255, 255, 0.70);
+            border-color: rgba(0, 0, 0, 0.04);
+            box-shadow: 0 4px 16px rgba(0, 20, 40, 0.02);
+            border-radius: 36px;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1);
+        }
+
+        .job-item:hover {
+            background: #ffffff;
+            border-color: #00aaff;
+            box-shadow: 0 12px 40px rgba(0, 180, 255, 0.12);
+            transform: translateY(-4px);
+        }
+
+        .job-item .job-title {
+            color: #0b1a2a;
+        }
+
+        .job-item .job-meta {
+            background: rgba(0, 180, 255, 0.06);
+            color: #1a3a4a;
+        }
+
+        .job-item .job-desc {
+            color: #1a3a4a;
+        }
+
+        .profile-card {
+            background: rgba(255, 255, 255, 0.70);
+            border-color: rgba(0, 0, 0, 0.04);
+            color: #1a2a3a;
+        }
+
+        .job-form input,
+        .job-form select,
+        .job-form textarea,
+        .auth-form input,
+        .auth-form select {
+            background: rgba(255, 255, 255, 0.80);
+            border-color: rgba(0, 0, 0, 0.08);
+            color: #1a2a3a;
+        }
+
+        .job-form input:focus,
+        .job-form select:focus,
+        .job-form textarea:focus,
+        .auth-form input:focus,
+        .auth-form select:focus {
+            background: #ffffff;
+            border-color: #00aaff;
+            box-shadow: 0 0 0 4px rgba(0, 180, 255, 0.12);
+        }
+
+        .ok-btn {
+            background: rgba(0, 180, 255, 0.08);
+            border-color: rgba(0, 180, 255, 0.20);
+            color: #1a3a4a;
+        }
+
+        .ok-btn:hover {
+            background: rgba(0, 180, 255, 0.18);
+            border-color: #00aaff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.15);
+        }
+
+        .credit-section {
+            background: rgba(0, 180, 255, 0.06);
+            border-color: rgba(0, 180, 255, 0.12);
+        }
+
+        .credit-badge {
+            color: #1a3a4a;
+        }
+
+        .buy-credit-btn {
+            background: #00aaff;
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.25);
+        }
+
+        .buy-credit-btn:hover {
+            background: #33bbff;
+            box-shadow: 0 8px 28px rgba(0, 180, 255, 0.35);
+        }
+
+        .btn-logout {
+            background: rgba(0, 0, 0, 0.04);
+            color: #1a2a3a;
+            border-color: rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-logout:hover {
+            background: rgba(0, 0, 0, 0.08);
+            border-color: rgba(0, 0, 0, 0.15);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+        }
+
+        .job-post-btn {
+            background: #00aaff;
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.25);
+        }
+
+        .job-post-btn:hover {
+            background: #33bbff;
+            box-shadow: 0 8px 28px rgba(0, 180, 255, 0.35);
+        }
+
+        .job-actions button {
+            background: rgba(0, 0, 0, 0.04);
+            border-color: rgba(0, 0, 0, 0.06);
+            color: #1a2a3a;
+        }
+
+        .job-actions .edit-btn {
+            background: rgba(0, 180, 255, 0.10);
+            border-color: rgba(0, 180, 255, 0.20);
+            color: #006688;
+        }
+
+        .job-actions .delete-btn {
+            background: rgba(255, 0, 80, 0.08);
+            border-color: rgba(255, 0, 80, 0.15);
+            color: #bb2244;
+        }
+
+        .mobile-display {
+            background: rgba(0, 180, 255, 0.04);
+            border-color: rgba(0, 180, 255, 0.08);
+            color: #1a2a3a;
+        }
+
+        .copy-btn {
+            background: rgba(0, 180, 255, 0.06);
+            border-color: rgba(0, 180, 255, 0.12);
+            color: #1a2a3a;
+        }
+
+        .copy-btn:hover {
+            background: rgba(0, 180, 255, 0.14);
+            border-color: #00aaff;
+            box-shadow: 0 4px 16px rgba(0, 180, 255, 0.10);
+        }
+
+        .auth-form .switch-link {
+            color: #4a6a7a;
+        }
+
+        .auth-form .switch-link button {
+            color: #00aaff;
+        }
+
+        .page-title {
+            color: #0b1a2a;
+        }
+
+        .back-btn {
+            background: rgba(0, 0, 0, 0.03);
+            border-color: rgba(0, 0, 0, 0.06);
+            color: #1a2a3a;
+        }
+
+        .back-btn:hover {
+            background: rgba(0, 0, 0, 0.06);
+            border-color: rgba(0, 0, 0, 0.12);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+        }
+
+        .job-form label,
+        .auth-form label {
+            color: #1a3a4a;
+        }
+
+        .job-form .form-btn,
+        .auth-form .form-btn {
+            background: #00aaff;
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.25);
+        }
+
+        .job-form .form-btn:hover,
+        .auth-form .form-btn:hover {
+            background: #33bbff;
+            box-shadow: 0 8px 28px rgba(0, 180, 255, 0.35);
+        }
+
+        .btn-registration {
+            background: rgba(0, 180, 255, 0.08);
+            border-color: rgba(0, 180, 255, 0.15);
+            color: #006688;
+            box-shadow: 0 2px 12px rgba(0, 180, 255, 0.04);
+        }
+
+        .btn-registration:hover {
+            background: rgba(0, 180, 255, 0.18);
+            border-color: #00aaff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.15);
+        }
+
+        .btn-app-info {
+            background: rgba(0, 0, 0, 0.03);
+            color: #1a2a3a;
+            border-color: rgba(0, 0, 0, 0.06);
+        }
+
+        .btn-app-info:hover {
+            background: rgba(0, 0, 0, 0.06);
+            border-color: rgba(0, 0, 0, 0.12);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-profile {
+            background: rgba(0, 0, 0, 0.03);
+            color: #1a2a3a;
+            border-color: rgba(0, 0, 0, 0.06);
+        }
+
+        .btn-profile:hover {
+            background: rgba(0, 0, 0, 0.06);
+            border-color: rgba(0, 0, 0, 0.12);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-settings {
+            background: rgba(0, 0, 0, 0.03);
+            color: #1a2a3a;
+            border-color: rgba(0, 0, 0, 0.06);
+        }
+
+        .btn-settings:hover {
+            background: rgba(0, 0, 0, 0.06);
+            border-color: rgba(0, 0, 0, 0.12);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+        }
+
+        .empty-state {
+            color: #6a8a9a;
+        }
+
+        .admin-message-box {
+            background: rgba(255, 255, 255, 0.60);
+            border-color: rgba(0, 180, 255, 0.10);
+            color: #1a2a3a;
+            border-radius: 32px;
+            padding: 8px 18px; /* চওড়া চিকন */
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .admin-message-box .msg-text {
+            font-size: 1.1rem; /* বড় */
+            font-weight: 700; /* মোটা */
+            color: #1a2a3a;
+            display: inline-block;
+            animation: scrollMsg 25s linear infinite;
+            padding-right: 20px;
+        }
+        .admin-message-box .msg-meta {
+            display: none; /* টাইমার লুকানো */
+        }
+
+        @keyframes scrollMsg {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .settings-card {
+            background: rgba(255, 255, 255, 0.60);
+            border-color: rgba(0, 0, 0, 0.04);
+        }
+
+        .admin-login-box {
+            background: rgba(255, 255, 255, 0.60);
+            border-color: rgba(0, 0, 0, 0.04);
+        }
+
+        .user-list-column {
+            background: rgba(255, 255, 255, 0.40);
+            border-color: rgba(0, 0, 0, 0.04);
+        }
+
+        .user-list-item {
+            background: rgba(255, 255, 255, 0.60);
+            border-color: rgba(0, 0, 0, 0.04);
+        }
+
+        .user-list-item:hover {
+            background: #ffffff;
+            border-color: #00aaff;
+            box-shadow: 0 4px 16px rgba(0, 180, 255, 0.08);
+        }
+
+        .user-detail-card {
+            background: rgba(255, 255, 255, 0.60);
+            border-color: rgba(0, 0, 0, 0.04);
+        }
+
+        .credit-purchase-card {
+            background: rgba(255, 255, 255, 0.60);
+            border-color: rgba(0, 0, 0, 0.04);
+        }
+
+        .payment-method-item {
+            background: rgba(255, 255, 255, 0.60);
+            border-color: rgba(0, 0, 0, 0.04);
+        }
+
+        .payment-method-item:hover {
+            background: #ffffff;
+            border-color: #00aaff;
+            box-shadow: 0 4px 16px rgba(0, 180, 255, 0.08);
+        }
+
+        .payment-method-item.selected {
+            border-color: #00aaff;
+            background: rgba(0, 180, 255, 0.06);
+            box-shadow: 0 0 0 3px rgba(0, 180, 255, 0.12);
+        }
+
+        .admin-request-item {
+            background: rgba(255, 255, 255, 0.60);
+            border-color: rgba(0, 0, 0, 0.04);
+        }
+
+        .toggle-switch {
+            background: #c8d8e8;
+            transition: 0.3s;
+        }
+
+        .toggle-switch::after {
+            background: #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .toggle-switch.active {
+            background: #00aaff;
+        }
+
+        .toggle-switch.active::after {
+            background: #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.20);
+        }
+
+        .settings-btn-an01 {
+            background: #00aaff;
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.25);
+        }
+
+        .settings-btn-an01:hover {
+            background: #33bbff;
+            box-shadow: 0 8px 28px rgba(0, 180, 255, 0.35);
+        }
+
+        .admin-message-box .msg-actions button {
+            background: rgba(0, 0, 0, 0.04);
+            border-color: rgba(0, 0, 0, 0.06);
+            color: #1a2a3a;
+        }
+
+        .admin-message-box .msg-actions .edit-msg-btn {
+            background: rgba(0, 180, 255, 0.10);
+            border-color: rgba(0, 180, 255, 0.20);
+            color: #006688;
+        }
+
+        .admin-message-box .msg-actions .delete-msg-btn {
+            background: rgba(255, 0, 80, 0.08);
+            border-color: rgba(255, 0, 80, 0.15);
+            color: #bb2244;
+        }
+
+        .user-list-item .user-actions .edit-user-btn {
+            background: rgba(0, 180, 255, 0.10);
+            color: #006688;
+        }
+
+        .user-list-item .user-actions .delete-user-btn {
+            background: rgba(255, 0, 80, 0.08);
+            color: #bb2244;
+        }
+
+        .payment-method-item .pm-actions .edit-pm-btn {
+            background: rgba(0, 180, 255, 0.10);
+            color: #006688;
+        }
+
+        .payment-method-item .pm-actions .delete-pm-btn {
+            background: rgba(255, 0, 80, 0.08);
+            color: #bb2244;
+        }
+
+        .admin-request-item .req-actions .approve-btn {
+            background: rgba(0, 180, 255, 0.10);
+            color: #006688;
+        }
+
+        .admin-request-item .req-actions .delete-req-btn {
+            background: rgba(255, 0, 80, 0.08);
+            color: #bb2244;
+        }
+
+        /* লাইক বাটন */
+        .like-btn {
+            background: rgba(0, 180, 255, 0.06);
+            border: 1px solid rgba(0, 180, 255, 0.15);
+            color: #1a2a3a;
+            padding: 6px 14px;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .like-btn:hover {
+            background: rgba(0, 180, 255, 0.14);
+            border-color: #00aaff;
+            transform: scale(0.96);
+        }
+        .like-btn.liked {
+            background: #00aaff;
+            color: #fff;
+            border-color: #00aaff;
+        }
+        .like-count {
+            font-weight: 600;
+            margin-left: 4px;
+        }
+
+        /* ------ ডার্ক থিম (সুইচ করলে) ------ */
+        body.dark-theme {
+            background: #0b0e1a;
+        }
+
+        body.dark-theme .app-container {
+            background: rgba(12, 16, 30, 0.92);
+            backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(0, 255, 255, 0.20);
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.06), 0 0 80px rgba(0, 255, 255, 0.02);
+        }
+
+        body.dark-theme .dashboard-header {
+            border-bottom-color: rgba(0, 255, 255, 0.10);
+        }
+
+        body.dark-theme .btn {
+            background: rgba(0, 255, 255, 0.06);
+            border-color: rgba(0, 255, 255, 0.15);
+            color: #b0e0e0;
+        }
+
+        body.dark-theme .btn:hover {
+            background: rgba(0, 255, 255, 0.14);
+            border-color: #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.20);
+        }
+
+        body.dark-theme .btn-dashboard {
+            background: #00ffff;
+            border-color: #00ffff;
+            color: #0b0e1a;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.30);
+        }
+
+        body.dark-theme .btn-dashboard:hover {
+            background: #aaffff;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.50);
+        }
+
+        body.dark-theme .search-trigger {
+            background: rgba(0, 255, 255, 0.06);
+            border-color: rgba(0, 255, 255, 0.15);
+            color: #b0e0e0;
+        }
+
+        body.dark-theme .search-trigger:hover {
+            background: rgba(0, 255, 255, 0.14);
+            border-color: #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.20);
+        }
+
+        body.dark-theme .search-input-wrapper {
+            background: rgba(0, 255, 255, 0.04);
+            border-color: rgba(0, 255, 255, 0.12);
+        }
+
+        body.dark-theme .search-input-wrapper input {
+            color: #e0f0f0;
+        }
+
+        body.dark-theme .dashboard-content {
+            background: rgba(0, 255, 255, 0.02);
+            border-color: rgba(0, 255, 255, 0.04);
+            color: #d0e8e8;
+        }
+
+        body.dark-theme .job-item {
+            background: rgba(0, 255, 255, 0.04);
+            border-color: rgba(0, 255, 255, 0.08);
+        }
+
+        body.dark-theme .job-item:hover {
+            background: rgba(0, 255, 255, 0.08);
+            border-color: #00ffff;
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.10);
+        }
+
+        body.dark-theme .job-item .job-title {
+            color: #d0f0f0;
+        }
+        body.dark-theme .job-item .job-meta {
+            background: rgba(0, 255, 255, 0.06);
+            color: #aacccc;
+        }
+        body.dark-theme .job-item .job-desc {
+            color: #b0d0d0;
+        }
+        body.dark-theme .profile-card {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.08);
+            color: #d0e8e8;
+        }
+        body.dark-theme .job-form input,
+        body.dark-theme .job-form select,
+        body.dark-theme .job-form textarea,
+        body.dark-theme .auth-form input,
+        body.dark-theme .auth-form select {
+            background: rgba(0, 255, 255, 0.04);
+            border-color: rgba(0, 255, 255, 0.15);
+            color: #d0e8e8;
+        }
+        body.dark-theme .job-form input:focus,
+        body.dark-theme .job-form select:focus,
+        body.dark-theme .job-form textarea:focus,
+        body.dark-theme .auth-form input:focus,
+        body.dark-theme .auth-form select:focus {
+            background: rgba(0, 255, 255, 0.08);
+            border-color: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.12);
+        }
+        body.dark-theme .ok-btn {
+            background: rgba(0, 255, 255, 0.06);
+            border-color: rgba(0, 255, 255, 0.15);
+            color: #80eeee;
+        }
+        body.dark-theme .ok-btn:hover {
+            background: rgba(0, 255, 255, 0.18);
+            border-color: #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.20);
+        }
+        body.dark-theme .credit-section {
+            background: rgba(0, 255, 255, 0.04);
+            border-color: rgba(0, 255, 255, 0.10);
+        }
+        body.dark-theme .credit-badge {
+            color: #80eeee;
+        }
+        body.dark-theme .buy-credit-btn {
+            background: #00ffff;
+            color: #0b0e1a;
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.25);
+        }
+        body.dark-theme .buy-credit-btn:hover {
+            background: #aaffff;
+            box-shadow: 0 0 45px rgba(0, 255, 255, 0.45);
+        }
+        body.dark-theme .btn-logout {
+            background: rgba(0, 255, 255, 0.04);
+            color: #b0e0e0;
+            border-color: rgba(0, 255, 255, 0.10);
+        }
+        body.dark-theme .btn-logout:hover {
+            background: rgba(0, 255, 255, 0.12);
+            border-color: #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.15);
+        }
+        body.dark-theme .job-post-btn {
+            background: #00ffff;
+            color: #0b0e1a;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.25);
+        }
+        body.dark-theme .job-post-btn:hover {
+            background: #aaffff;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.45);
+        }
+        body.dark-theme .job-actions button {
+            background: rgba(0, 255, 255, 0.04);
+            border-color: rgba(0, 255, 255, 0.10);
+            color: #b0e0e0;
+        }
+        body.dark-theme .job-actions .edit-btn {
+            background: rgba(0, 255, 255, 0.10);
+            border-color: rgba(0, 255, 255, 0.20);
+            color: #80eeee;
+        }
+        body.dark-theme .job-actions .delete-btn {
+            background: rgba(255, 0, 100, 0.12);
+            border-color: rgba(255, 0, 100, 0.20);
+            color: #ff88aa;
+        }
+        body.dark-theme .mobile-display {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.06);
+            color: #d0e8e8;
+        }
+        body.dark-theme .copy-btn {
+            background: rgba(0, 255, 255, 0.06);
+            border-color: rgba(0, 255, 255, 0.12);
+            color: #b0e0e0;
+        }
+        body.dark-theme .copy-btn:hover {
+            background: rgba(0, 255, 255, 0.16);
+            border-color: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.15);
+        }
+        body.dark-theme .auth-form .switch-link {
+            color: #6a8a8a;
+        }
+        body.dark-theme .auth-form .switch-link button {
+            color: #00ffff;
+        }
+        body.dark-theme .page-title {
+            color: #d0f0f0;
+        }
+        body.dark-theme .back-btn {
+            background: rgba(0, 255, 255, 0.04);
+            border-color: rgba(0, 255, 255, 0.10);
+            color: #b0e0e0;
+        }
+        body.dark-theme .back-btn:hover {
+            background: rgba(0, 255, 255, 0.12);
+            border-color: #00ffff;
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.15);
+        }
+        body.dark-theme .job-form label,
+        body.dark-theme .auth-form label {
+            color: #aad0d0;
+        }
+        body.dark-theme .job-form .form-btn,
+        body.dark-theme .auth-form .form-btn {
+            background: #00ffff;
+            color: #0b0e1a;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.25);
+        }
+        body.dark-theme .job-form .form-btn:hover,
+        body.dark-theme .auth-form .form-btn:hover {
+            background: #aaffff;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.45);
+        }
+        body.dark-theme .btn-registration {
+            background: rgba(0, 255, 255, 0.06);
+            border-color: rgba(0, 255, 255, 0.15);
+            color: #80eeee;
+        }
+        body.dark-theme .btn-registration:hover {
+            background: rgba(0, 255, 255, 0.18);
+            border-color: #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.20);
+        }
+        body.dark-theme .btn-app-info {
+            background: rgba(0, 255, 255, 0.04);
+            color: #b0e0e0;
+            border-color: rgba(0, 255, 255, 0.10);
+        }
+        body.dark-theme .btn-app-info:hover {
+            background: rgba(0, 255, 255, 0.12);
+            border-color: #00ffff;
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.15);
+        }
+        body.dark-theme .btn-profile {
+            background: rgba(0, 255, 255, 0.04);
+            color: #b0e0e0;
+            border-color: rgba(0, 255, 255, 0.10);
+        }
+        body.dark-theme .btn-profile:hover {
+            background: rgba(0, 255, 255, 0.12);
+            border-color: #00ffff;
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.15);
+        }
+        body.dark-theme .btn-settings {
+            background: rgba(0, 255, 255, 0.04);
+            color: #b0e0e0;
+            border-color: rgba(0, 255, 255, 0.10);
+        }
+        body.dark-theme .btn-settings:hover {
+            background: rgba(0, 255, 255, 0.12);
+            border-color: #00ffff;
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.15);
+        }
+        body.dark-theme .empty-state {
+            color: #5a7a7a;
+        }
+        body.dark-theme .admin-message-box {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.06);
+            color: #d0e8e8;
+        }
+        body.dark-theme .admin-message-box .msg-text {
+            color: #d0e8e8;
+        }
+        body.dark-theme .settings-card {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.06);
+        }
+        body.dark-theme .admin-login-box {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.06);
+        }
+        body.dark-theme .user-list-column {
+            background: rgba(0, 255, 255, 0.02);
+            border-color: rgba(0, 255, 255, 0.04);
+        }
+        body.dark-theme .user-list-item {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.06);
+        }
+        body.dark-theme .user-list-item:hover {
+            background: rgba(0, 255, 255, 0.08);
+            border-color: #00ffff;
+        }
+        body.dark-theme .user-detail-card {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.06);
+        }
+        body.dark-theme .credit-purchase-card {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.06);
+        }
+        body.dark-theme .payment-method-item {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.06);
+        }
+        body.dark-theme .payment-method-item:hover {
+            background: rgba(0, 255, 255, 0.08);
+            border-color: #00ffff;
+        }
+        body.dark-theme .payment-method-item.selected {
+            border-color: #00ffff;
+            background: rgba(0, 255, 255, 0.08);
+            box-shadow: 0 0 0 3px rgba(0, 255, 255, 0.15);
+        }
+        body.dark-theme .admin-request-item {
+            background: rgba(0, 255, 255, 0.03);
+            border-color: rgba(0, 255, 255, 0.06);
+        }
+        body.dark-theme .toggle-switch {
+            background: #1a2a2a;
+        }
+        body.dark-theme .toggle-switch::after {
+            background: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.30);
+        }
+        body.dark-theme .toggle-switch.active {
+            background: #00ffff;
+        }
+        body.dark-theme .toggle-switch.active::after {
+            background: #0b0e1a;
+        }
+        body.dark-theme .settings-btn-an01 {
+            background: #00ffff;
+            color: #0b0e1a;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.25);
+        }
+        body.dark-theme .settings-btn-an01:hover {
+            background: #aaffff;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.45);
+        }
+        body.dark-theme .admin-message-box .msg-actions button {
+            background: rgba(0, 255, 255, 0.04);
+            border-color: rgba(0, 255, 255, 0.10);
+            color: #b0e0e0;
+        }
+        body.dark-theme .admin-message-box .msg-actions .edit-msg-btn {
+            background: rgba(0, 255, 255, 0.10);
+            border-color: rgba(0, 255, 255, 0.20);
+            color: #80eeee;
+        }
+        body.dark-theme .admin-message-box .msg-actions .delete-msg-btn {
+            background: rgba(255, 0, 100, 0.12);
+            border-color: rgba(255, 0, 100, 0.20);
+            color: #ff88aa;
+        }
+        body.dark-theme .user-list-item .user-actions .edit-user-btn {
+            background: rgba(0, 255, 255, 0.10);
+            color: #80eeee;
+        }
+        body.dark-theme .user-list-item .user-actions .delete-user-btn {
+            background: rgba(255, 0, 100, 0.12);
+            color: #ff88aa;
+        }
+        body.dark-theme .payment-method-item .pm-actions .edit-pm-btn {
+            background: rgba(0, 255, 255, 0.10);
+            color: #80eeee;
+        }
+        body.dark-theme .payment-method-item .pm-actions .delete-pm-btn {
+            background: rgba(255, 0, 100, 0.12);
+            color: #ff88aa;
+        }
+        body.dark-theme .admin-request-item .req-actions .approve-btn {
+            background: rgba(0, 255, 255, 0.10);
+            color: #80eeee;
+        }
+        body.dark-theme .admin-request-item .req-actions .delete-req-btn {
+            background: rgba(255, 0, 100, 0.12);
+            color: #ff88aa;
+        }
+        body.dark-theme .like-btn {
+            background: rgba(0, 255, 255, 0.06);
+            border-color: rgba(0, 255, 255, 0.15);
+            color: #b0e0e0;
+        }
+        body.dark-theme .like-btn:hover {
+            background: rgba(0, 255, 255, 0.14);
+            border-color: #00ffff;
+        }
+        body.dark-theme .like-btn.liked {
+            background: #00ffff;
+            color: #0b0e1a;
+            border-color: #00ffff;
+        }
+
+        /* ------ Base App Container (মোবাইল-ফার্স্ট) ------ */
+        .app-container {
+            max-width: 480px;
+            width: 100%;
+            height: 95vh;
+            max-height: 95vh;
+            border-radius: 56px;
+            overflow: hidden;
+            padding: 22px 20px 28px;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 2px 16px 2px;
+            flex-wrap: nowrap;
+            flex-shrink: 0;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            border-bottom: 1px solid;
+        }
+
+        .dashboard-header::-webkit-scrollbar {
+            display: none;
+        }
+
+        .search-trigger {
+            border-radius: 60px;
+            padding: 12px 16px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1);
+            flex-shrink: 0;
+            width: 54px;
+            height: 54px;
+        }
+
+        .search-trigger:hover {
+            transform: scale(0.92) translateY(-2px);
+        }
+
+        .search-input-wrapper {
+            display: none;
+            flex: 1;
+            min-width: 100px;
+            border-radius: 60px;
+            padding: 4px 10px 4px 22px;
+            align-items: center;
+            gap: 6px;
+            height: 54px;
+            border: 1px solid;
+        }
+
+        .search-input-wrapper.active {
+            display: flex;
+        }
+
+        .search-input-wrapper input {
+            border: none;
+            background: transparent;
+            padding: 12px 0;
+            font-size: 1rem;
+            width: 100%;
+            outline: none;
+            font-weight: 450;
+        }
+
+        .search-clear {
+            background: rgba(0, 0, 0, 0.03);
+            border: none;
+            font-size: 1.3rem;
+            color: #6a8a9a;
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: 40px;
+            transition: 0.2s;
+            line-height: 1;
+        }
+
+        .search-clear:hover {
+            background: rgba(0, 0, 0, 0.06);
+            color: #0f172a;
+        }
+
+        .button-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            flex-wrap: nowrap;
+        }
+
+        .btn {
+            border: 1px solid;
+            padding: 12px 18px;
+            border-radius: 60px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1);
+            cursor: pointer;
+            line-height: 1.3;
+            white-space: nowrap;
+            letter-spacing: -0.01em;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:active {
+            transform: scale(0.94);
+        }
+
+        .btn-dashboard {
+            border-color: #00aaff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.25);
+        }
+
+        .btn-dashboard:hover {
+            box-shadow: 0 8px 28px rgba(0, 180, 255, 0.35);
+        }
+
+        .btn-app-info {
+            border-color: rgba(0, 0, 0, 0.06);
+            padding: 12px 22px;
+            font-size: 1rem;
+        }
+
+        .btn-profile {
+            border-color: rgba(0, 0, 0, 0.06);
+            padding: 12px 22px;
+            font-size: 1rem;
+        }
+
+        .btn-settings {
+            border-color: rgba(0, 0, 0, 0.06);
+            padding: 12px 22px;
+            font-size: 1rem;
+        }
+
+        .btn-registration {
+            border-color: rgba(0, 180, 255, 0.15);
+            box-shadow: 0 2px 12px rgba(0, 180, 255, 0.04);
+        }
+
+        .btn-registration:hover {
+            border-color: #00aaff;
+            box-shadow: 0 6px 20px rgba(0, 180, 255, 0.15);
+        }
+
+        .back-btn {
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            border-radius: 60px;
+            transition: 0.25s;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 54px;
+            height: 54px;
+            border: 1px solid;
+        }
+
+        .back-btn:hover {
+            transform: scale(0.92);
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 14px;
+            flex-shrink: 0;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 650;
+            letter-spacing: -0.4px;
+        }
+
+        .back-placeholder {
+            width: 54px;
+            height: 54px;
+            visibility: hidden;
+        }
+
+        .page {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .page:not(.hidden) {
+            display: flex;
+        }
+
+        .dashboard-content {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            font-size: 0.95rem;
+            border-radius: 48px;
+            padding: 22px 18px;
+            flex-direction: column;
+            width: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 1px solid;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .dashboard-content.centered {
+            align-items: center;
+            justify-content: center;
+        }
+
+        .job-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding-bottom: 10px;
+        }
+
+        .job-item {
+            border-radius: 32px;
+            padding: 22px 20px;
+            border: 1px solid;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .job-item .job-title {
+            font-weight: 650;
+            font-size: 1.15rem;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .job-item .job-title::before {
+            content: "📍";
+            font-size: 1.1rem;
+        }
+
+        .job-item .job-meta {
+            font-size: 0.9rem;
+            margin-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            padding: 6px 16px;
+            border-radius: 60px;
+            width: fit-content;
+        }
+
+        .job-item .job-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .job-item .job-desc {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .job-item .job-time {
+            font-size: 0.75rem;
+            margin-top: 8px;
+            font-weight: 450;
+        }
+        .job-item .job-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 14px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ok-btn {
+            border: 1px solid;
+            font-weight: 550;
+            padding: 12px 32px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.25s;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ok-btn:hover {
+            transform: scale(0.96);
+        }
+
+        .profile-card {
+            width: 100%;
+            border-radius: 40px;
+            padding: 28px 22px;
+            text-align: left;
+            border: 1px solid;
+            flex-shrink: 0;
+        }
+
+        .profile-card h3 {
+            margin-bottom: 16px;
+            font-size: 1.3rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            padding-bottom: 12px;
+        }
+
+        .profile-card p {
+            margin: 10px 0;
+            font-size: 0.95rem;
+        }
+
+        .profile-card .empty {
+            font-style: italic;
+            opacity: 0.7;
+        }
+
+        .btn-logout {
+            margin-top: 20px;
+            border: 1px solid;
+            padding: 14px 32px;
+            border-radius: 60px;
+            font-weight: 550;
+            cursor: pointer;
+            transition: 0.25s;
+            font-size: 0.95rem;
+        }
+
+        .btn-logout:hover {
+            transform: scale(0.96);
+        }
+
+        .job-post-btn {
+            margin-top: 18px;
+            border: none;
+            padding: 16px 28px;
+            border-radius: 60px;
+            font-weight: 550;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.25s;
+            font-size: 1.05rem;
+        }
+
+        .job-post-btn:hover {
+            transform: scale(0.98);
+        }
+
+        .job-form,
+        .auth-form {
+            width: 100%;
+            max-width: 100%;
+            text-align: left;
+            padding-bottom: 20px;
+        }
+
+        .job-form label,
+        .auth-form label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 550;
+            margin-top: 16px;
+            margin-bottom: 6px;
+            letter-spacing: -0.2px;
+        }
+
+        .job-form input,
+        .job-form select,
+        .job-form textarea,
+        .auth-form input,
+        .auth-form select {
+            width: 100%;
+            padding: 12px 18px;
+            border-radius: 60px;
+            border: 1px solid;
+            font-size: 0.95rem;
+            outline: none;
+            transition: 0.25s;
+        }
+
+        .job-form input:focus,
+        .job-form select:focus,
+        .job-form textarea:focus,
+        .auth-form input:focus,
+        .auth-form select:focus {
+            border-color: #00aaff;
+            box-shadow: 0 0 0 4px rgba(0, 180, 255, 0.12);
+        }
+
+        .job-form .form-btn,
+        .auth-form .form-btn {
+            width: 100%;
+            margin-top: 24px;
+            padding: 16px;
+            border: none;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .job-form .form-btn:hover,
+        .auth-form .form-btn:hover {
+            transform: scale(0.98);
+        }
+
+        .auth-form .switch-link {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 0.9rem;
+        }
+
+        .auth-form .switch-link button {
+            background: none;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.15s;
+        }
+
+        .auth-form .switch-link button:hover {
+            text-decoration: underline;
+        }
+
+        .empty-state {
+            width: 100%;
+            text-align: center;
+            padding: 40px 0;
+            font-size: 1rem;
+        }
+
+        .job-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        .job-actions button {
+            border: 1px solid;
+            padding: 8px 20px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+
+        .job-actions button:hover {
+            transform: scale(0.94);
+        }
+
+        .mobile-display {
+            margin-top: 12px;
+            padding: 10px 18px;
+            border-radius: 60px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+            border: 1px solid;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            border: 1px solid;
+            padding: 6px 18px;
+            border-radius: 60px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+
+        .copy-btn:hover {
+            transform: scale(0.94);
+        }
+
+        .credit-section {
+            border-radius: 60px;
+            padding: 12px 22px;
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            margin-top: 16px;
+            border: 1px solid;
+        }
+
+        .credit-badge {
+            font-weight: 650;
+            font-size: 1rem;
+        }
+
+        .buy-credit-btn {
+            border: none;
+            padding: 8px 22px;
+            border-radius: 60px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .buy-credit-btn:hover {
+            transform: scale(0.94);
+        }
+
+        .settings-card {
+            width: 100%;
+            border-radius: 40px;
+            padding: 28px 22px;
+            border: 1px solid;
+            flex-shrink: 0;
+        }
+
+        .settings-card h3 {
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            padding-bottom: 14px;
+        }
+
+        .theme-toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 4px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+        }
+
+        .theme-toggle-row span {
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .toggle-switch {
+            width: 56px;
+            height: 30px;
+            border-radius: 60px;
+            position: relative;
+            cursor: pointer;
+            transition: 0.3s;
+            flex-shrink: 0;
+            border: none;
+            padding: 0;
+        }
+
+        .toggle-switch::after {
+            content: "";
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            left: 29px;
+        }
+
+        .settings-btn-an01 {
+            margin-top: 22px;
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .settings-btn-an01:hover {
+            transform: scale(0.98);
+        }
+
+        .admin-login-box {
+            width: 100%;
+            border-radius: 40px;
+            padding: 28px 22px;
+            border: 1px solid;
+            flex-shrink: 0;
+        }
+
+        .admin-login-box h3 {
+            margin-bottom: 18px;
+            font-size: 1.3rem;
+        }
+
+        .admin-login-box input {
+            width: 100%;
+            padding: 12px 18px;
+            border-radius: 60px;
+            border: 1px solid;
+            font-size: 0.95rem;
+            outline: none;
+            transition: 0.25s;
+            margin-bottom: 14px;
+        }
+
+        .admin-login-box input:focus {
+            border-color: #00aaff;
+            box-shadow: 0 0 0 4px rgba(0, 180, 255, 0.12);
+        }
+
+        .admin-login-box .form-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .admin-login-box .form-btn:hover {
+            transform: scale(0.98);
+        }
+
+        .user-list-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            width: 100%;
+        }
+
+        .user-list-column {
+            border-radius: 28px;
+            padding: 14px 10px;
+            border: 1px solid;
+        }
+
+        .user-list-column .column-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.04);
+            margin-bottom: 12px;
+            text-align: center;
+            color: inherit;
+        }
+
+        .user-list-item {
+            border-radius: 20px;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            border: 1px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.25s;
+            cursor: pointer;
+        }
+
+        .user-list-item .user-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-list-item .user-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-list-item .user-mobile {
+            font-size: 0.7rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-list-item .user-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+            margin-left: 4px;
+        }
+
+        .user-list-item .user-actions button {
+            padding: 4px 10px;
+            border-radius: 30px;
+            border: none;
+            font-size: 0.65rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+
+        .user-list-item .user-actions button:hover {
+            transform: scale(0.9);
+        }
+
+        .user-section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin: 0 0 10px 0;
+            padding-bottom: 6px;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.04);
+        }
+
+        .user-detail-card {
+            border-radius: 32px;
+            padding: 24px 20px;
+            border: 1px solid;
+            width: 100%;
+        }
+
+        .user-detail-card p {
+            margin: 8px 0;
+        }
+
+        .user-detail-card .label {
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        .admin-message-box {
+            border-radius: 28px;
+            padding: 8px 18px;
+            margin: 0 0 12px 0;
+            border: 1px solid;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex-shrink: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+            width: 100%;
+            min-height: 40px;
+            justify-content: center;
+        }
+
+        .admin-message-box .msg-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+            line-height: 1.4;
+            display: inline-block;
+            animation: scrollMsg 25s linear infinite;
+            padding-right: 20px;
+        }
+
+        .admin-message-box .msg-meta {
+            display: none;
+        }
+
+        .credit-purchase-card {
+            width: 100%;
+            border-radius: 40px;
+            padding: 28px 22px;
+            border: 1px solid;
+        }
+
+        .credit-purchase-card h3 {
+            margin-bottom: 16px;
+            font-size: 1.3rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            padding-bottom: 12px;
+        }
+
+        .payment-method-item {
+            border-radius: 20px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            border: 1px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .payment-method-item .pm-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .payment-method-item .pm-info .pm-label {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .payment-method-item .pm-info .pm-value {
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+
+        .payment-method-item .pm-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .payment-method-item .pm-actions button {
+            padding: 4px 12px;
+            border-radius: 30px;
+            border: none;
+            font-size: 0.65rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+
+        .payment-method-item .pm-actions button:hover {
+            transform: scale(0.9);
+        }
+
+        .admin-request-item {
+            border-radius: 20px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            border: 1px solid;
+        }
+
+        .admin-request-item .req-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .admin-request-item .req-info .req-amount {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .admin-request-item .req-info .req-detail {
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+
+        .admin-request-item .req-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .admin-request-item .req-actions button {
+            padding: 6px 16px;
+            border-radius: 30px;
+            border: none;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+
+        .admin-request-item .req-actions button:hover {
+            transform: scale(0.94);
+        }
+
+        .feature-toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 4px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+        }
+
+        .feature-toggle-row span {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .feature-toggle-row .toggle-switch {
+            width: 48px;
+            height: 26px;
+        }
+
+        .feature-toggle-row .toggle-switch::after {
+            width: 20px;
+            height: 20px;
+            top: 3px;
+            left: 3px;
+        }
+
+        .feature-toggle-row .toggle-switch.active::after {
+            left: 25px;
+        }
+
+        .user-search-input {
+            width: 100%;
+            padding: 10px 16px;
+            border-radius: 60px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            background: rgba(255, 255, 255, 0.8);
+            color: #1a2a3a;
+            font-size: 0.95rem;
+            outline: none;
+            margin-bottom: 12px;
+            transition: 0.25s;
+        }
+        .user-search-input:focus {
+            border-color: #00aaff;
+            box-shadow: 0 0 0 4px rgba(0, 180, 255, 0.12);
+        }
+        body.dark-theme .user-search-input {
+            background: rgba(0, 255, 255, 0.04);
+            border-color: rgba(0, 255, 255, 0.15);
+            color: #d0e8e8;
+        }
+        body.dark-theme .user-search-input:focus {
+            border-color: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.12);
+        }
+
+        .credit-edit-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        .credit-edit-row input {
+            flex: 1;
+            min-width: 80px;
+            padding: 8px 14px;
+            border-radius: 60px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            background: rgba(255, 255, 255, 0.8);
+            color: #1a2a3a;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .credit-edit-row input:focus {
+            border-color: #00aaff;
+            box-shadow: 0 0 0 3px rgba(0, 180, 255, 0.12);
+        }
+        .credit-edit-row button {
+            padding: 8px 18px;
+            border-radius: 60px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.85rem;
+        }
+        .credit-edit-row .credit-add-btn {
+            background: #00aaff;
+            color: #fff;
+        }
+        .credit-edit-row .credit-add-btn:hover {
+            background: #33bbff;
+        }
+        .credit-edit-row .credit-sub-btn {
+            background: #ff4466;
+            color: #fff;
+        }
+        .credit-edit-row .credit-sub-btn:hover {
+            background: #ff6688;
+        }
+
+        body.dark-theme .credit-edit-row input {
+            background: rgba(0, 255, 255, 0.04);
+            border-color: rgba(0, 255, 255, 0.15);
+            color: #d0e8e8;
+        }
+        body.dark-theme .credit-edit-row input:focus {
+            border-color: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.12);
+        }
+
+        /* ----- Desktop Mode (Enhanced) ----- */
+        @media (min-width: 1024px) {
+            body {
+                padding: 16px;
+                background: #f0f4fa;
+            }
+            body.dark-theme {
+                background: #0b0e1a;
+            }
+            .app-container {
+                max-width: 1400px;
+                max-height: 96vh;
+                height: 96vh;
+                border-radius: 64px;
+                padding: 24px 32px 32px;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+                width: 100%;
+                margin: 0 auto;
+            }
+            .dashboard-header {
+                width: 100%;
+                padding-bottom: 16px;
+                flex-wrap: nowrap;
+                gap: 12px;
+                flex-shrink: 0;
+            }
+            .search-trigger {
+                width: 56px;
+                height: 56px;
+                font-size: 1.6rem;
+                border-radius: 60px;
+            }
+            .search-input-wrapper {
+                padding: 4px 12px 4px 22px;
+                flex: 0 1 320px;
+            }
+            .search-input-wrapper input {
+                font-size: 1rem;
+                padding: 12px 0;
+            }
+            .btn {
+                padding: 14px 28px;
+                font-size: 1rem;
+                border-radius: 60px;
+                font-weight: 600;
+                letter-spacing: -0.01em;
+            }
+            .button-group {
+                gap: 14px;
+            }
+            .page {
+                flex: 1;
+                min-height: 400px;
+                height: auto;
+                overflow: visible;
+                display: flex;
+                flex-direction: column;
+            }
+            .page:not(.hidden) {
+                display: flex;
+            }
+            .dashboard-content {
+                border-radius: 48px;
+                padding: 28px 32px;
+                overflow-y: auto;
+                max-height: 68vh;
+                flex: 1;
+            }
+            .job-list {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+                gap: 24px;
+                width: 100%;
+            }
+            .job-item {
+                border-radius: 32px;
+                padding: 24px 22px;
+            }
+            .profile-card {
+                padding: 32px 28px;
+                border-radius: 40px;
+                max-width: 700px;
+                margin: 0 auto;
+                width: 100%;
+            }
+            .user-list-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 28px;
+            }
+            .user-list-column {
+                padding: 20px 16px;
+                border-radius: 32px;
+            }
+            .auth-form,
+            .job-form {
+                max-width: 560px;
+                margin: 0 auto;
+                width: 100%;
+            }
+            .settings-card {
+                padding: 32px 28px;
+                border-radius: 40px;
+                max-width: 560px;
+                margin: 0 auto;
+                width: 100%;
+            }
+            .admin-login-box {
+                max-width: 440px;
+                margin: 0 auto;
+                width: 100%;
+            }
+            .credit-purchase-card {
+                max-width: 560px;
+                margin: 0 auto;
+                width: 100%;
+            }
+            .admin-message-box {
+                width: 100%;
+                border-radius: 32px;
+                padding: 6px 28px;
+                min-height: 48px;
+            }
+            .back-btn {
+                width: 56px;
+                height: 56px;
+                font-size: 1.8rem;
+                border-radius: 60px;
+            }
+            .page-title {
+                font-size: 1.8rem;
+            }
+            .job-item .job-title {
+                font-size: 1.3rem;
+            }
+            .job-post-btn {
+                padding: 16px 32px;
+                font-size: 1.1rem;
+            }
+            .btn-logout {
+                padding: 14px 36px;
+                font-size: 1rem;
+            }
+            .mobile-display {
+                padding: 12px 24px;
+                font-size: 1.1rem;
+            }
+            .credit-section {
+                padding: 16px 28px;
+                border-radius: 60px;
+            }
+            .credit-badge {
+                font-size: 1.3rem;
+            }
+            .buy-credit-btn {
+                padding: 10px 28px;
+                font-size: 1rem;
+            }
+            .profile-card h3 {
+                font-size: 1.5rem;
+            }
+            .job-form h2,
+            .auth-form h2 {
+                font-size: 1.8rem;
+            }
+            .job-form label,
+            .auth-form label {
+                font-size: 0.95rem;
+                margin-top: 18px;
+            }
+            .job-form input,
+            .job-form select,
+            .job-form textarea,
+            .auth-form input,
+            .auth-form select {
+                padding: 14px 20px;
+                font-size: 1rem;
+                border-radius: 60px;
+            }
+            .job-form .form-btn,
+            .auth-form .form-btn {
+                padding: 16px;
+                font-size: 1.1rem;
+            }
+            .settings-btn-an01 {
+                padding: 16px;
+                font-size: 1.1rem;
+            }
+            .admin-login-box input {
+                padding: 14px 20px;
+                font-size: 1rem;
+                border-radius: 60px;
+            }
+            .admin-login-box .form-btn {
+                padding: 16px;
+                font-size: 1.1rem;
+            }
+            .payment-method-item {
+                padding: 16px 20px;
+                border-radius: 24px;
+            }
+            .admin-request-item {
+                padding: 16px 20px;
+                border-radius: 24px;
+            }
+            .user-list-item {
+                padding: 14px 18px;
+                border-radius: 24px;
+            }
+            .user-detail-card {
+                padding: 28px 24px;
+                border-radius: 32px;
+                max-width: 560px;
+                margin: 0 auto;
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 440px) {
+            .app-container {
+                padding: 16px 12px 20px;
+                border-radius: 40px;
+                height: 96vh;
+                max-height: 96vh;
+            }
+            .dashboard-header {
+                gap: 6px;
+                padding-bottom: 12px;
+            }
+            .search-trigger {
+                width: 48px;
+                height: 48px;
+                font-size: 1.2rem;
+                padding: 8px;
+            }
+            .search-input-wrapper {
+                padding: 4px 8px 4px 16px;
+                height: 48px;
+            }
+            .search-input-wrapper input {
+                font-size: 0.95rem;
+                padding: 10px 0;
+            }
+            .btn {
+                font-size: 0.8rem;
+                padding: 10px 14px;
+                min-height: 42px;
+            }
+            .btn-registration {
+                padding: 10px 12px;
+            }
+            .button-group {
+                gap: 4px;
+            }
+            .back-btn {
+                width: 48px;
+                height: 48px;
+                font-size: 1.4rem;
+            }
+            .dashboard-content {
+                padding: 18px 12px;
+                border-radius: 32px;
+            }
+            .job-item {
+                padding: 18px 14px;
+            }
+            .user-list-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .page-title {
+                font-size: 1.3rem;
+            }
+            .admin-message-box {
+                padding: 4px 14px;
+                min-height: 32px;
+            }
+            .admin-message-box .msg-text {
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .btn {
+                font-size: 0.7rem;
+                padding: 8px 10px;
+                min-height: 36px;
+            }
+            .btn-registration {
+                padding: 8px 8px;
+            }
+            .search-trigger {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+            .back-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 1.2rem;
+            }
+            .button-group {
+                gap: 3px;
+            }
+        }
+
+        /* Large desktop extra spacing */
+        @media (min-width: 1600px) {
+            .app-container {
+                max-width: 1600px;
+                padding: 32px 48px 40px;
+                border-radius: 80px;
+            }
+            .dashboard-content {
+                padding: 36px 40px;
+                max-height: 70vh;
+            }
+            .job-list {
+                grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+                gap: 28px;
+            }
+            .btn {
+                padding: 16px 36px;
+                font-size: 1.1rem;
+            }
+            .page-title {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app">
+        <!-- Header -->
+        <div class="dashboard-header">
+            <div class="search-trigger" id="searchTrigger">
+                <i class="fas fa-search"></i>
+            </div>
+
+            <div class="search-input-wrapper" id="searchWrapper">
+                <input type="text" id="searchInput" placeholder="জায়গার নাম লিখুন..." />
+                <button class="search-clear" id="searchClear"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="button-group">
+                <div class="btn btn-dashboard" id="dashboardNavBtn"><i class="fas fa-th-large"></i> ড্যাশ</div>
+                <div class="btn btn-app-info" id="appInfoBtn"><i class="fas fa-headset"></i> কাস্টমার সার্ভিস</div>
+                <div class="btn btn-profile" id="profileNavBtn"><i class="fas fa-user"></i> প্রোফাইল</div>
+                <div class="btn btn-settings" id="settingsNavBtn"><i class="fas fa-cog"></i> সেটিংস</div>
+                <div class="btn btn-registration" id="registrationNavBtn"><i class="fas fa-user-plus"></i> রেজি</div>
+            </div>
+        </div>
+
+        <!-- Admin Message (শুধু ড্যাশবোর্ডে) - টাইমার লুকানো, চওড়া চিকন, বড়/মোটা লেখা -->
+        <div id="adminMessageContainer" class="admin-message-box" style="display:none;">
+            <div class="msg-text" id="adminMsgText">লোড হচ্ছে...</div>
+            <div class="msg-meta" id="adminMsgMeta" style="display:none;">
+                <span><i class="far fa-clock"></i> <span id="adminMsgTime"></span></span>
+                <span class="msg-actions" id="adminMsgActions" style="display:none;">
+                    <button class="edit-msg-btn" id="editAdminMsgBtn"><i class="fas fa-edit"></i> এডিট</button>
+                    <button class="delete-msg-btn" id="deleteAdminMsgBtn"><i class="fas fa-trash-alt"></i> ডিলিট</button>
+                </span>
+            </div>
+        </div>
+
+        <!-- Pages -->
+        <div id="dashboardPage" class="page">
+            <div class="dashboard-content" id="dashboardContent">
+                <div class="job-list" id="jobListContainer"></div>
+            </div>
+        </div>
+
+        <div id="profilePage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-user-circle"></i> প্রোফাইল</span>
+                <button class="back-btn" id="profileBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="profile-card" id="profileCard">
+                    <h3><i class="fas fa-id-badge"></i> প্রোফাইল</h3>
+                    <div id="profileInfo"><p class="empty">লোড হচ্ছে...</p></div>
+                    <div id="creditSection" style="display: none; margin-top: 14px;">
+                        <div class="credit-section">
+                            <span><i class="fas fa-coins"></i> ক্রেডিট:</span>
+                            <span class="credit-badge" id="creditBalance">0</span>
+                            <button class="buy-credit-btn" id="buyCreditBtn"><i class="fas fa-plus-circle"></i> ক্রয়</button>
+                        </div>
+                    </div>
+                    <button class="btn-logout" id="logoutBtn" style="display: none;"><i class="fas fa-sign-out-alt"></i> লগআউট</button>
+                    <button class="job-post-btn" id="jobPostBtn" style="display: none;"><i class="fas fa-bullhorn"></i> জব পোস্ট করুন</button>
+                    <div id="myJobsContainer" style="width:100%; margin-top: 20px;"></div>
+                    <div id="viewedJobsContainer" style="width:100%; margin-top: 20px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div id="settingsPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-sliders-h"></i> সেটিংস</span>
+                <button class="back-btn" id="settingsBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="settings-card">
+                    <h3><i class="fas fa-cogs"></i> সেটিংস</h3>
+                    <div class="theme-toggle-row">
+                        <span><i class="fas fa-moon"></i> ডার্ক থিম</span>
+                        <button class="toggle-switch" id="themeToggle"></button>
+                    </div>
+                    <button class="settings-btn-an01" id="an01Btn"><i class="fas fa-lock"></i> An01</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- An01 Login -->
+        <div id="an01LoginPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-lock"></i> An01 লগইন</span>
+                <button class="back-btn" id="an01LoginBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="admin-login-box">
+                    <h3><i class="fas fa-shield-alt"></i> An01 অ্যাডমিন লগইন</h3>
+                    <form id="an01LoginForm">
+                        <input type="password" id="an01Password" placeholder="পাসওয়ার্ড দিন" required />
+                        <button type="submit" class="form-btn"><i class="fas fa-sign-in-alt"></i> লগইন</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- An Admin -->
+        <div id="anAdminPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-crown"></i> An Admin</span>
+                <button class="back-btn" id="anAdminBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="profile-card">
+                    <h3><i class="fas fa-shield-alt"></i> An Admin প্যানেল</h3>
+                    <p style="font-size:1rem; margin-top:12px;">স্বাগতম! আপনি অ্যাডমিন প্যানেলে আছেন।</p>
+                    <p style="opacity:0.7; font-size:0.9rem; margin-top:8px;">এখানে শুধুমাত্র অ্যাডমিনদের জন্য বিশেষ ফিচার থাকবে।</p>
+                    <div style="margin-top:20px; padding:16px; background:rgba(0,180,255,0.04); border-radius:28px; border:1px solid rgba(0,180,255,0.08);">
+                        <p style="font-weight:500;"><i class="fas fa-server"></i> সার্ভার স্ট্যাটাস: <span style="color:#00aa88;">অনলাইন</span></p>
+                        <p style="font-weight:500; margin-top:6px;"><i class="fas fa-users"></i> মোট ইউজার: <span id="totalUsersCount">লোড হচ্ছে...</span></p>
+                        <p style="font-weight:500; margin-top:6px;"><i class="fas fa-briefcase"></i> মোট জব: <span id="totalJobsCount">লোড হচ্ছে...</span></p>
+                    </div>
+                    <button class="job-post-btn" id="userListBtn" style="margin-top:16px; background: #00aaff; color: #ffffff; box-shadow: 0 6px 20px rgba(0,180,255,0.25);"><i class="fas fa-users"></i> ইউজার লিস্ট</button>
+                    <button class="job-post-btn" id="contractorListBtn" style="margin-top:12px; background: #00aaff; color: #ffffff; box-shadow: 0 6px 20px rgba(0,180,255,0.25);"><i class="fas fa-user-tie"></i> কনট্রাকটর লিস্ট</button>
+                    <button class="job-post-btn" id="adminMsgBtn" style="margin-top:12px; background: #00aaff; color: #ffffff; box-shadow: 0 6px 20px rgba(0,180,255,0.25);"><i class="fas fa-bullhorn"></i> অ্যাডমিন মেসেজ</button>
+                    <button class="job-post-btn" id="adminPaymentMethodsBtn" style="margin-top:12px; background: #00aaff; color: #ffffff; box-shadow: 0 6px 20px rgba(0,180,255,0.25);"><i class="fas fa-credit-card"></i> পেমেন্ট মেথড</button>
+                    <button class="job-post-btn" id="adminSupportBtn" style="margin-top:12px; background: #00aaff; color: #ffffff; box-shadow: 0 6px 20px rgba(0,180,255,0.25);"><i class="fas fa-headset"></i> কাস্টমার সার্ভিস</button>
+                    <button class="job-post-btn" id="adminCreditRequestsBtn" style="margin-top:12px; background: #00aaff; color: #ffffff; box-shadow: 0 6px 20px rgba(0,180,255,0.25);"><i class="fas fa-list-ul"></i> ক্রেডিট রিকোয়েস্ট</button>
+                    <button class="job-post-btn" id="adminCreditPriceBtn" style="margin-top:12px; background: #1e293b; color: #00ffff; box-shadow: 0 0 30px rgba(0, 255, 255, 0.15);"><i class="fas fa-tag"></i> ক্রেডিট মূল্য পরিবর্তন</button>
+                    <div style="margin-top:20px; border-top:1px solid rgba(0,0,0,0.06); padding-top:16px;">
+                        <div class="feature-toggle-row">
+                            <span><i class="fas fa-bell"></i> নোটিফিকেশন দেখান</span>
+                            <button class="toggle-switch active" id="adminFeatureToggle"></button>
+                        </div>
+                        <div class="feature-toggle-row">
+                            <span><i class="fas fa-eye"></i> অ্যাডমিন মেসেজ সবাই দেখতে পারে</span>
+                            <button class="toggle-switch active" id="adminMsgVisibilityToggle"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- User List -->
+        <div id="userListPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-users"></i> ইউজার লিস্ট</span>
+                <button class="back-btn" id="userListBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <input type="text" id="userSearchInput" class="user-search-input" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন..." />
+                <div id="userListContainer" style="width:100%;"></div>
+            </div>
+        </div>
+
+        <!-- Contractor List -->
+        <div id="contractorListPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-user-tie"></i> কনট্রাকটর লিস্ট</span>
+                <button class="back-btn" id="contractorListBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <input type="text" id="contractorSearchInput" class="user-search-input" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন..." />
+                <div id="contractorListContainer" style="width:100%;"></div>
+            </div>
+        </div>
+
+        <!-- User Detail -->
+        <div id="userDetailPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-id-card"></i> ইউজার তথ্য</span>
+                <button class="back-btn" id="userDetailBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div id="userDetailContainer" style="width:100%;"></div>
+            </div>
+        </div>
+
+        <!-- Job Post -->
+        <div id="jobPostPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-edit"></i> জব পোস্ট</span>
+                <button class="back-btn" id="jobPostBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="job-form">
+                    <h2><i class="fas fa-bullhorn"></i> নতুন জব পোস্ট</h2>
+                    <form id="jobPostForm">
+                        <label><i class="fas fa-map-pin"></i> জব এর জায়গার নাম</label>
+                        <input type="text" id="jobLocation" placeholder="যেমন: মিরপুর, ঢাকা" required>
+                        <label><i class="fas fa-tools"></i> কাজের নাম</label>
+                        <input type="text" id="jobWork" placeholder="যেমন: ইলেকট্রিক্যাল ওয়্যারিং" required>
+                        <label><i class="fas fa-users"></i> প্রয়োজন</label>
+                        <select id="jobType" required>
+                            <option value="">-- নির্বাচন করুন --</option>
+                            <option value="মিস্ত্রি">মিস্ত্রি</option>
+                            <option value="হেলপার">হেলপার</option>
+                        </select>
+                        <label><i class="fas fa-sort-numeric-up"></i> কয়জন লাগবে?</label>
+                        <input type="number" id="jobQuantity" placeholder="সংখ্যা" min="1" required>
+                        <label><i class="fas fa-file-alt"></i> কাজের শর্ত / নিয়ম (ঐচ্ছিক)</label>
+                        <textarea id="jobRules" placeholder="যেমন: সকাল ৮টা থেকে বিকাল ৫টা, নিজের টুলস আনতে হবে..." rows="2"></textarea>
+                        <button type="submit" class="form-btn"><i class="fas fa-check-circle"></i> পোস্ট সম্পন্ন</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registration -->
+        <div id="registrationPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-user-plus"></i> রেজিষ্ট্রেশন</span>
+                <button class="back-btn" id="regBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="auth-form">
+                    <h2><i class="fas fa-pen"></i> রেজিষ্ট্রেশন</h2>
+                    <form id="registrationForm">
+                        <label><i class="fas fa-user"></i> ইউজার এর নাম</label>
+                        <input type="text" id="regName" placeholder="আপনার নাম" required>
+                        <label><i class="fas fa-phone"></i> মোবাইল নম্বর</label>
+                        <input type="text" id="regMobile" placeholder="০১XXXXXXXXX" required>
+                        <label><i class="fas fa-lock"></i> পাসওয়ার্ড</label>
+                        <input type="password" id="regPassword" placeholder="পাসওয়ার্ড" required>
+                        <label><i class="fas fa-user-tag"></i> আপনি কি?</label>
+                        <select id="regType" required>
+                            <option value="">-- নির্বাচন করুন --</option>
+                            <option value="মিস্ত্রি">মিস্ত্রি</option>
+                            <option value="কনট্রাকটর">কনট্রাকটর</option>
+                        </select>
+                        <label><i class="fas fa-wrench"></i> মিস্ত্রি হলে কোন কাজের জন্য?</label>
+                        <input type="text" id="regWork" placeholder="যেমন: ইলেকট্রিশিয়ান, প্লাম্বার">
+                        <button type="submit" class="form-btn"><i class="fas fa-check"></i> রেজিষ্ট্রেশন সম্পন্ন</button>
+                    </form>
+                    <div class="switch-link">ইতিমধ্যে অ্যাকাউন্ট আছে? <button id="goToLoginBtn">লগইন</button></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Login -->
+        <div id="loginPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-sign-in-alt"></i> লগইন</span>
+                <button class="back-btn" id="loginBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="auth-form">
+                    <h2><i class="fas fa-lock-open"></i> লগইন</h2>
+                    <form id="loginForm">
+                        <label><i class="fas fa-phone"></i> মোবাইল নম্বর</label>
+                        <input type="text" id="loginMobile" placeholder="রেজিষ্ট্রেশন মোবাইল" required>
+                        <label><i class="fas fa-lock"></i> পাসওয়ার্ড</label>
+                        <input type="password" id="loginPassword" placeholder="পাসওয়ার্ড" required>
+                        <button type="submit" class="form-btn"><i class="fas fa-sign-in-alt"></i> লগইন</button>
+                    </form>
+                    <div class="switch-link">অ্যাকাউন্ট নেই? <button id="goToRegBtn">রেজিষ্ট্রেশন</button></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Job Detail -->
+        <div id="jobDetailPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-info-circle"></i> জব বিস্তারিত</span>
+                <button class="back-btn" id="jobDetailBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div id="jobDetailContainer" style="width:100%;"></div>
+            </div>
+        </div>
+
+        <!-- Admin Message Edit Modal -->
+        <div id="adminMsgEditModal" style="display:none; position:fixed; top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);z-index:999;align-items:center;justify-content:center;">
+            <div style="background: #ffffff; border-radius:48px;padding:32px 28px;max-width:420px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.12);">
+                <h3 style="margin-bottom:14px; color:#0b1a2a;"><i class="fas fa-edit"></i> অ্যাডমিন মেসেজ এডিট</h3>
+                <textarea id="adminMsgEditInput" rows="4" style="width:100%;padding:14px;border-radius:24px;border:1px solid rgba(0,0,0,0.08);background:#f8fafc;color:#0b1a2a;font-size:0.95rem;resize:vertical;"></textarea>
+                <div style="display:flex;gap:12px;margin-top:20px;">
+                    <button class="form-btn" id="adminMsgSaveBtn" style="flex:1; background:#00aaff; color:#ffffff;">সংরক্ষণ</button>
+                    <button class="btn" id="adminMsgCancelBtn" style="flex:1; background:rgba(0,0,0,0.04); color:#1a2a3a; border-color:rgba(0,0,0,0.08);">বাতিল</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Service -->
+        <div id="customerServicePage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-headset"></i> কাস্টমার সার্ভিস</span>
+                <button class="back-btn" id="customerServiceBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="profile-card" id="customerServiceCard">
+                    <h3><i class="fas fa-phone-alt"></i> কাস্টমার সার্ভিস</h3>
+                    <div id="supportInfoContainer"><p class="empty">লোড হচ্ছে...</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Support -->
+        <div id="adminSupportPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-edit"></i> সাপোর্ট এডিট</span>
+                <button class="back-btn" id="adminSupportBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="profile-card">
+                    <h3><i class="fas fa-headset"></i> কাস্টমার সার্ভিস এডিট</h3>
+                    <div id="adminSupportFormContainer"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Credit Purchase -->
+        <div id="creditPurchasePage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-coins"></i> ক্রেডিট ক্রয়</span>
+                <button class="back-btn" id="creditPurchaseBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="credit-purchase-card">
+                    <h3><i class="fas fa-shopping-cart"></i> ক্রেডিট ক্রয়</h3>
+                    <div id="creditPurchaseStep1">
+                        <label style="display:block;font-weight:500;margin-bottom:8px;">কতটি ক্রেডিট কিনতে চান?</label>
+                        <input type="number" id="creditAmountInput" min="1" value="1" style="width:100%;padding:14px 18px;border-radius:60px;border:1px solid rgba(0,0,0,0.08);background:#f8fafc;color:#0b1a2a;font-size:0.95rem;outline:none;" />
+                        <p style="margin-top:10px;font-size:0.95rem;">মূল্য: <span id="creditTotalPrice">10</span> টাকা (প্রতিটি ক্রেডিট = ১০ টাকা)</p>
+                        <button class="form-btn" id="creditPurchaseNextBtn"><i class="fas fa-arrow-right"></i> পরবর্তী</button>
+                    </div>
+                    <div id="creditPurchaseStep2" style="display:none;">
+                        <p style="font-weight:500;margin-bottom:12px;">পেমেন্ট মেথড নির্বাচন করুন:</p>
+                        <div id="paymentMethodsList"></div>
+                        <div style="margin-top:16px;">
+                            <label style="display:block;font-weight:500;margin-bottom:4px;"><i class="fas fa-phone"></i> আপনার মোবাইল নম্বর</label>
+                            <input type="text" id="purchaseUserMobile" placeholder="০১XXXXXXXXX" style="width:100%;padding:14px 18px;border-radius:60px;border:1px solid rgba(0,0,0,0.08);background:#f8fafc;color:#0b1a2a;font-size:0.95rem;outline:none;" />
+                        </div>
+                        <div style="margin-top:12px;">
+                            <label style="display:block;font-weight:500;margin-bottom:4px;"><i class="fas fa-hashtag"></i> ট্রানজেকশন আইডি</label>
+                            <input type="text" id="purchaseTransactionId" placeholder="ট্রানজেকশন আইডি দিন" style="width:100%;padding:14px 18px;border-radius:60px;border:1px solid rgba(0,0,0,0.08);background:#f8fafc;color:#0b1a2a;font-size:0.95rem;outline:none;" />
+                        </div>
+                        <button class="form-btn" id="creditPurchaseSubmitBtn" style="margin-top:18px;"><i class="fas fa-check-circle"></i> সাবমিট</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Payment Methods -->
+        <div id="adminPaymentMethodsPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-credit-card"></i> পেমেন্ট মেথড</span>
+                <button class="back-btn" id="adminPaymentMethodsBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="profile-card">
+                    <h3><i class="fas fa-credit-card"></i> পেমেন্ট মেথড ব্যবস্থাপনা</h3>
+                    <div id="paymentMethodsAdminContainer"></div>
+                    <button class="job-post-btn" id="addPaymentMethodBtn" style="margin-top:14px; background: #00aaff; color: #ffffff; box-shadow: 0 6px 20px rgba(0,180,255,0.25);"><i class="fas fa-plus-circle"></i> নতুন পেমেন্ট মেথড</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Credit Requests -->
+        <div id="adminCreditRequestsPage" class="page hidden">
+            <div class="page-header">
+                <span class="back-placeholder"></span>
+                <span class="page-title"><i class="fas fa-list-ul"></i> ক্রেডিট রিকোয়েস্ট</span>
+                <button class="back-btn" id="adminCreditRequestsBackBtn"><i class="fas fa-arrow-left"></i></button>
+            </div>
+            <div class="dashboard-content">
+                <div class="profile-card">
+                    <h3><i class="fas fa-list-ul"></i> ক্রেডিট রিকোয়েস্ট</h3>
+                    <div id="creditRequestsAdminContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ------ Firebase Config ------
+        const firebaseConfig = {
+            apiKey: "AIzaSyA-VTdsxK7D5v_Hvb34nCKjZkkCKoCAR7M",
+            authDomain: "worker-32e80.firebaseapp.com",
+            databaseURL: "https://worker-32e80-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "worker-32e80",
+            storageBucket: "worker-32e80.firebasestorage.app",
+            messagingSenderId: "262441566428",
+            appId: "1:262441566428:android:85e98a5df6c6ad47247419"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // ------ DOM refs ------
+        const dashboardPage = document.getElementById('dashboardPage');
+        const profilePage = document.getElementById('profilePage');
+        const registrationPage = document.getElementById('registrationPage');
+        const loginPage = document.getElementById('loginPage');
+        const jobPostPage = document.getElementById('jobPostPage');
+        const jobDetailPage = document.getElementById('jobDetailPage');
+        const settingsPage = document.getElementById('settingsPage');
+        const an01LoginPage = document.getElementById('an01LoginPage');
+        const anAdminPage = document.getElementById('anAdminPage');
+        const userListPage = document.getElementById('userListPage');
+        const contractorListPage = document.getElementById('contractorListPage');
+        const userDetailPage = document.getElementById('userDetailPage');
+        const customerServicePage = document.getElementById('customerServicePage');
+        const adminSupportPage = document.getElementById('adminSupportPage');
+        const creditPurchasePage = document.getElementById('creditPurchasePage');
+        const adminPaymentMethodsPage = document.getElementById('adminPaymentMethodsPage');
+        const adminCreditRequestsPage = document.getElementById('adminCreditRequestsPage');
+
+        const dashboardNavBtn = document.getElementById('dashboardNavBtn');
+        const profileNavBtn = document.getElementById('profileNavBtn');
+        const registrationNavBtn = document.getElementById('registrationNavBtn');
+        const settingsNavBtn = document.getElementById('settingsNavBtn');
+        const goToLoginBtn = document.getElementById('goToLoginBtn');
+        const goToRegBtn = document.getElementById('goToRegBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const jobPostBtn = document.getElementById('jobPostBtn');
+
+        const profileBackBtn = document.getElementById('profileBackBtn');
+        const regBackBtn = document.getElementById('regBackBtn');
+        const loginBackBtn = document.getElementById('loginBackBtn');
+        const jobPostBackBtn = document.getElementById('jobPostBackBtn');
+        const jobDetailBackBtn = document.getElementById('jobDetailBackBtn');
+        const settingsBackBtn = document.getElementById('settingsBackBtn');
+        const an01LoginBackBtn = document.getElementById('an01LoginBackBtn');
+        const anAdminBackBtn = document.getElementById('anAdminBackBtn');
+        const userListBackBtn = document.getElementById('userListBackBtn');
+        const contractorListBackBtn = document.getElementById('contractorListBackBtn');
+        const userDetailBackBtn = document.getElementById('userDetailBackBtn');
+        const customerServiceBackBtn = document.getElementById('customerServiceBackBtn');
+        const adminSupportBackBtn = document.getElementById('adminSupportBackBtn');
+        const creditPurchaseBackBtn = document.getElementById('creditPurchaseBackBtn');
+        const adminPaymentMethodsBackBtn = document.getElementById('adminPaymentMethodsBackBtn');
+        const adminCreditRequestsBackBtn = document.getElementById('adminCreditRequestsBackBtn');
+
+        const profileInfo = document.getElementById('profileInfo');
+        const jobListContainer = document.getElementById('jobListContainer');
+        const myJobsContainer = document.getElementById('myJobsContainer');
+        const viewedJobsContainer = document.getElementById('viewedJobsContainer');
+        const jobDetailContainer = document.getElementById('jobDetailContainer');
+        const userListContainer = document.getElementById('userListContainer');
+        const contractorListContainer = document.getElementById('contractorListContainer');
+        const userDetailContainer = document.getElementById('userDetailContainer');
+
+        const creditSection = document.getElementById('creditSection');
+        const creditBalance = document.getElementById('creditBalance');
+        const buyCreditBtn = document.getElementById('buyCreditBtn');
+
+        const regForm = document.getElementById('registrationForm');
+        const regName = document.getElementById('regName');
+        const regMobile = document.getElementById('regMobile');
+        const regPassword = document.getElementById('regPassword');
+        const regType = document.getElementById('regType');
+        const regWork = document.getElementById('regWork');
+
+        const loginForm = document.getElementById('loginForm');
+        const loginMobile = document.getElementById('loginMobile');
+        const loginPassword = document.getElementById('loginPassword');
+
+        const jobPostForm = document.getElementById('jobPostForm');
+        const jobLocation = document.getElementById('jobLocation');
+        const jobWork = document.getElementById('jobWork');
+        const jobType = document.getElementById('jobType');
+        const jobQuantity = document.getElementById('jobQuantity');
+        const jobRules = document.getElementById('jobRules');
+
+        const themeToggle = document.getElementById('themeToggle');
+        const an01Btn = document.getElementById('an01Btn');
+        const an01LoginForm = document.getElementById('an01LoginForm');
+        const an01Password = document.getElementById('an01Password');
+        const userListBtn = document.getElementById('userListBtn');
+        const contractorListBtn = document.getElementById('contractorListBtn');
+        const adminMsgBtn = document.getElementById('adminMsgBtn');
+        const adminPaymentMethodsBtn = document.getElementById('adminPaymentMethodsBtn');
+        const adminSupportBtn = document.getElementById('adminSupportBtn');
+        const adminCreditRequestsBtn = document.getElementById('adminCreditRequestsBtn');
+        const adminCreditPriceBtn = document.getElementById('adminCreditPriceBtn');
+
+        const searchTrigger = document.getElementById('searchTrigger');
+        const searchWrapper = document.getElementById('searchWrapper');
+        const searchInput = document.getElementById('searchInput');
+        const searchClear = document.getElementById('searchClear');
+
+        const adminMsgContainer = document.getElementById('adminMessageContainer');
+        const adminMsgText = document.getElementById('adminMsgText');
+        const adminMsgTime = document.getElementById('adminMsgTime');
+        const editAdminMsgBtn = document.getElementById('editAdminMsgBtn');
+        const deleteAdminMsgBtn = document.getElementById('deleteAdminMsgBtn');
+        const adminMsgEditModal = document.getElementById('adminMsgEditModal');
+        const adminMsgEditInput = document.getElementById('adminMsgEditInput');
+        const adminMsgSaveBtn = document.getElementById('adminMsgSaveBtn');
+        const adminMsgCancelBtn = document.getElementById('adminMsgCancelBtn');
+
+        const supportInfoContainer = document.getElementById('supportInfoContainer');
+        const creditAmountInput = document.getElementById('creditAmountInput');
+        const creditTotalPrice = document.getElementById('creditTotalPrice');
+        const creditPurchaseNextBtn = document.getElementById('creditPurchaseNextBtn');
+        const creditPurchaseStep1 = document.getElementById('creditPurchaseStep1');
+        const creditPurchaseStep2 = document.getElementById('creditPurchaseStep2');
+        const paymentMethodsList = document.getElementById('paymentMethodsList');
+        const purchaseUserMobile = document.getElementById('purchaseUserMobile');
+        const purchaseTransactionId = document.getElementById('purchaseTransactionId');
+        const creditPurchaseSubmitBtn = document.getElementById('creditPurchaseSubmitBtn');
+        const paymentMethodsAdminContainer = document.getElementById('paymentMethodsAdminContainer');
+        const addPaymentMethodBtn = document.getElementById('addPaymentMethodBtn');
+        const creditRequestsAdminContainer = document.getElementById('creditRequestsAdminContainer');
+
+        const adminFeatureToggle = document.getElementById('adminFeatureToggle');
+        const adminMsgVisibilityToggle = document.getElementById('adminMsgVisibilityToggle');
+
+        const userSearchInput = document.getElementById('userSearchInput');
+        const contractorSearchInput = document.getElementById('contractorSearchInput');
+
+        let currentUser = null;
+        let allJobs = [];
+        let viewedMap = {};
+        let pageStack = ['dashboardPage'];
+        let searchTerm = '';
+        let allUsers = {};
+        let adminMessageData = null;
+        let paymentMethods = {};
+        let creditRequests = {};
+        let supportInfo = {};
+        let selectedPaymentMethodId = null;
+        let isAdmin = false;
+        let creditPrice = 10;
+        let showNotifications = true;
+        let adminMsgVisibleToAll = true;
+        const adminMsgActions = document.getElementById('adminMsgActions');
+
+        // ------ Helper functions ------
+        function showPage(pageId, addToStack = true) {
+            const pages = [dashboardPage, profilePage, registrationPage, loginPage, jobPostPage, jobDetailPage, settingsPage,
+                an01LoginPage, anAdminPage, userListPage, contractorListPage, userDetailPage, customerServicePage,
+                adminSupportPage, creditPurchasePage, adminPaymentMethodsPage, adminCreditRequestsPage
+            ];
+            pages.forEach(p => p.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+            if (addToStack && pageStack[pageStack.length - 1] !== pageId) {
+                pageStack.push(pageId);
+            }
+            if (pageStack.length > 10) pageStack.shift();
+            const content = document.getElementById(pageId).querySelector('.dashboard-content');
+            if (content) {
+                content.scrollTop = 0;
+            }
+
+            // ২. রেজি বাটন শুধু ড্যাশবোর্ডে দেখাবে
+            if (pageId === 'dashboardPage') {
+                registrationNavBtn.style.display = 'flex';
+                loadAdminMessage();
+            } else {
+                registrationNavBtn.style.display = 'none';
+                adminMsgContainer.style.display = 'none';
+            }
+        }
+
+        function goBack() {
+            if (pageStack.length > 1) {
+                pageStack.pop();
+                const prev = pageStack[pageStack.length - 1];
+                if (prev) showPage(prev, false);
+                else { showPage('dashboardPage', false);
+                    pageStack = ['dashboardPage']; }
+            } else {
+                showPage('dashboardPage', false);
+            }
+        }
+
+        function timeAgo(timestamp) {
+            const now = Date.now();
+            const diff = now - timestamp;
+            const minutes = Math.floor(diff / 60000);
+            if (minutes < 1) return 'এখনই';
+            if (minutes < 60) return `${minutes} মিনিট আগে`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours} ঘন্টা আগে`;
+            const days = Math.floor(hours / 24);
+            return `${days} দিন আগে`;
+        }
+
+        function getUserRef(mobile) {
+            return database.ref('users/' + mobile);
+        }
+
+        function getJobsRef() {
+            return database.ref('jobs');
+        }
+
+        function getViewedRef(mobile) {
+            return database.ref('viewed/' + mobile);
+        }
+
+        function getPaymentMethodsRef() {
+            return database.ref('paymentMethods');
+        }
+
+        function getSupportInfoRef() {
+            return database.ref('supportInfo');
+        }
+
+        function getCreditRequestsRef() {
+            return database.ref('creditRequests');
+        }
+
+        function getUserCredit(callback) {
+            if (!currentUser) { callback(0); return; }
+            database.ref('users/' + currentUser.mobile + '/credit').once('value').then(snap => {
+                const val = snap.val();
+                callback(val || 0);
+            }).catch(() => callback(0));
+        }
+
+        function setUserCredit(amount, callback) {
+            if (!currentUser) { callback(false); return; }
+            database.ref('users/' + currentUser.mobile + '/credit').set(amount).then(() => {
+                if (callback) callback(true);
+            }).catch(() => { if (callback) callback(false); });
+        }
+
+        function deductCredit(amount = 1, callback) {
+            getUserCredit((credit) => {
+                if (credit < amount) {
+                    alert('পর্যাপ্ত ক্রেডিট নেই! দয়া করে ক্রেডিট ক্রয় করুন।');
+                    if (callback) callback(false);
+                    return;
+                }
+                setUserCredit(credit - amount, (ok) => {
+                    if (ok) {
+                        if (callback) callback(true);
+                        updateCreditDisplay();
+                    } else {
+                        alert('ক্রেডিট আপডেট করতে সমস্যা হয়েছে।');
+                        if (callback) callback(false);
+                    }
+                });
+            });
+        }
+
+        function addCredit(amount = 1) {
+            getUserCredit((credit) => {
+                setUserCredit(credit + amount, () => {
+                    alert(`${amount} টি ক্রেডিট যোগ করা হয়েছে।`);
+                    updateCreditDisplay();
+                });
+            });
+        }
+
+        function updateCreditDisplay() {
+            if (currentUser) {
+                creditSection.style.display = 'block';
+                getUserCredit((credit) => {
+                    creditBalance.textContent = credit;
+                });
+            } else {
+                creditSection.style.display = 'none';
+            }
+        }
+
+        // ------ Admin Message functions ------
+        function loadAdminMessage() {
+            if (!document.getElementById('dashboardPage').classList.contains('hidden')) {
+                database.ref('adminMessage').once('value').then(snap => {
+                    const data = snap.val();
+                    if (data && data.text) {
+                        adminMessageData = data;
+                        const shouldShow = adminMsgVisibleToAll || isAdmin;
+                        if (shouldShow) {
+                            adminMsgContainer.style.display = 'flex';
+                            adminMsgText.textContent = data.text;
+                            // টাইমার লুকানো
+                            adminMsgTime.textContent = '';
+                            adminMsgActions.style.display = 'none';
+                        } else {
+                            adminMsgContainer.style.display = 'none';
+                        }
+                    } else {
+                        adminMsgContainer.style.display = 'none';
+                        adminMessageData = null;
+                    }
+                }).catch(() => {
+                    adminMsgContainer.style.display = 'none';
+                });
+            } else {
+                adminMsgContainer.style.display = 'none';
+            }
+        }
+
+        function saveAdminMessage(text) {
+            const data = {
+                text: text.trim(),
+                timestamp: Date.now()
+            };
+            database.ref('adminMessage').set(data).then(() => {
+                loadAdminMessage();
+                alert('অ্যাডমিন মেসেজ সংরক্ষিত!');
+                adminMsgEditModal.style.display = 'none';
+            }).catch(err => alert('সংরক্ষণ ব্যর্থ: ' + err.message));
+        }
+
+        function deleteAdminMessage() {
+            if (!confirm('আপনি কি অ্যাডমিন মেসেজ ডিলিট করতে চান?')) return;
+            database.ref('adminMessage').remove().then(() => {
+                loadAdminMessage();
+                alert('মেসেজ ডিলিট সম্পন্ন!');
+            }).catch(err => alert('ডিলিট ব্যর্থ: ' + err.message));
+        }
+
+        // ------ Support Info functions ------
+        function loadSupportInfo() {
+            getSupportInfoRef().once('value').then(snap => {
+                const data = snap.val();
+                supportInfo = data || {};
+                renderSupportInfo();
+            }).catch(() => {
+                supportInfo = {};
+                renderSupportInfo();
+            });
+        }
+
+        function renderSupportInfo() {
+            if (!supportInfoContainer) return;
+            if (Object.keys(supportInfo).length === 0) {
+                supportInfoContainer.innerHTML = `<p class="empty">কোনো তথ্য পাওয়া যায়নি।</p>`;
+                return;
+            }
+            let html = '';
+            if (supportInfo.mobile) {
+                html += `<p><i class="fas fa-phone"></i> <strong>মোবাইল:</strong> ${supportInfo.mobile}</p>`;
+            }
+            if (supportInfo.facebook) {
+                html += `<p><i class="fab fa-facebook"></i> <strong>ফেসবুক:</strong> ${supportInfo.facebook}</p>`;
+            }
+            if (supportInfo.email) {
+                html += `<p><i class="fas fa-envelope"></i> <strong>ইমেইল:</strong> ${supportInfo.email}</p>`;
+            }
+            supportInfoContainer.innerHTML = html || `<p class="empty">কোনো তথ্য পাওয়া যায়নি।</p>`;
+        }
+
+        // ------ Payment Methods functions ------
+        function loadPaymentMethods() {
+            getPaymentMethodsRef().once('value').then(snap => {
+                const data = snap.val();
+                paymentMethods = data || {};
+                renderPaymentMethods();
+                renderPaymentMethodsAdmin();
+            }).catch(() => {
+                paymentMethods = {};
+                renderPaymentMethods();
+                renderPaymentMethodsAdmin();
+            });
+        }
+
+        function renderPaymentMethods() {
+            if (!paymentMethodsList) return;
+            const ids = Object.keys(paymentMethods);
+            if (ids.length === 0) {
+                paymentMethodsList.innerHTML = `<p class="empty">কোনো পেমেন্ট মেথড নেই।</p>`;
+                return;
+            }
+            let html = '';
+            ids.forEach(id => {
+                const pm = paymentMethods[id];
+                html += `
+                            <div class="payment-method-item" data-id="${id}" onclick="selectPaymentMethod('${id}')">
+                                <div class="pm-info">
+                                    <span class="pm-label">${pm.label || 'পেমেন্ট মেথড'}</span>
+                                    <span class="pm-value">${pm.value || ''}</span>
+                                </div>
+                                ${document.getElementById('anAdminPage').classList.contains('hidden') ? '' : `
+                                <div class="pm-actions">
+                                    <button class="edit-pm-btn" onclick="editPaymentMethod('${id}')"><i class="fas fa-edit"></i></button>
+                                    <button class="delete-pm-btn" onclick="deletePaymentMethod('${id}')"><i class="fas fa-trash-alt"></i></button>
+                                </div>`}
+                            </div>
+                        `;
+            });
+            paymentMethodsList.innerHTML = html;
+        }
+
+        function selectPaymentMethod(id) {
+            selectedPaymentMethodId = id;
+            document.querySelectorAll('.payment-method-item').forEach(el => el.classList.remove('selected'));
+            const el = document.querySelector(`.payment-method-item[data-id="${id}"]`);
+            if (el) el.classList.add('selected');
+        }
+
+        function renderPaymentMethodsAdmin() {
+            if (!paymentMethodsAdminContainer) return;
+            const ids = Object.keys(paymentMethods);
+            if (ids.length === 0) {
+                paymentMethodsAdminContainer.innerHTML = `<p class="empty">কোনো পেমেন্ট মেথড নেই।</p>`;
+                return;
+            }
+            let html = '';
+            ids.forEach(id => {
+                const pm = paymentMethods[id];
+                html += `
+                            <div class="payment-method-item">
+                                <div class="pm-info">
+                                    <span class="pm-label">${pm.label || 'পেমেন্ট মেথড'}</span>
+                                    <span class="pm-value">${pm.value || ''}</span>
+                                </div>
+                                <div class="pm-actions">
+                                    <button class="edit-pm-btn" onclick="editPaymentMethod('${id}')"><i class="fas fa-edit"></i></button>
+                                    <button class="delete-pm-btn" onclick="deletePaymentMethod('${id}')"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+                            </div>
+                        `;
+            });
+            paymentMethodsAdminContainer.innerHTML = html;
+        }
+
+        function editPaymentMethod(id) {
+            const pm = paymentMethods[id];
+            if (!pm) return;
+            const label = prompt('পেমেন্ট মেথডের নাম:', pm.label || '');
+            if (label === null) return;
+            const value = prompt('পেমেন্ট মেথডের তথ্য (যেমন: মোবাইল নম্বর, অ্যাকাউন্ট নাম):', pm.value || '');
+            if (value === null) return;
+            const updated = { label: label.trim() || pm.label, value: value.trim() || pm.value };
+            getPaymentMethodsRef().child(id).update(updated).then(() => {
+                alert('পেমেন্ট মেথড আপডেট সম্পন্ন!');
+                loadPaymentMethods();
+            }).catch(err => alert('আপডেট ব্যর্থ: ' + err.message));
+        }
+
+        function deletePaymentMethod(id) {
+            if (!confirm('আপনি কি এই পেমেন্ট মেথড ডিলিট করতে চান?')) return;
+            getPaymentMethodsRef().child(id).remove().then(() => {
+                alert('পেমেন্ট মেথড ডিলিট সম্পন্ন!');
+                loadPaymentMethods();
+            }).catch(err => alert('ডিলিট ব্যর্থ: ' + err.message));
+        }
+
+        function addPaymentMethod() {
+            const label = prompt('পেমেন্ট মেথডের নাম:');
+            if (!label) return;
+            const value = prompt('পেমেন্ট মেথডের তথ্য (যেমন: মোবাইল নম্বর, অ্যাকাউন্ট নাম):');
+            if (!value) return;
+            const newPm = {
+                label: label.trim(),
+                value: value.trim()
+            };
+            getPaymentMethodsRef().push(newPm).then(() => {
+                alert('পেমেন্ট মেথড যোগ করা হয়েছে!');
+                loadPaymentMethods();
+            }).catch(err => alert('যোগ করতে সমস্যা: ' + err.message));
+        }
+
+        // ------ Credit Requests functions ------
+        function loadCreditRequests() {
+            getCreditRequestsRef().once('value').then(snap => {
+                const data = snap.val();
+                creditRequests = data || {};
+                renderCreditRequestsAdmin();
+            }).catch(() => {
+                creditRequests = {};
+                renderCreditRequestsAdmin();
+            });
+        }
+
+        function renderCreditRequestsAdmin() {
+            if (!creditRequestsAdminContainer) return;
+            const ids = Object.keys(creditRequests);
+            if (ids.length === 0) {
+                creditRequestsAdminContainer.innerHTML = `<p class="empty">কোনো রিকোয়েস্ট নেই।</p>`;
+                return;
+            }
+            let html = '';
+            ids.forEach(id => {
+                const req = creditRequests[id];
+                const totalPrice = req.amount * creditPrice;
+                html += `
+                            <div class="admin-request-item">
+                                <div class="req-info">
+                                    <span class="req-amount"><i class="fas fa-coins"></i> ${req.amount} টি ক্রেডিট (${totalPrice} টাকা)</span>
+                                    <span class="req-detail"><i class="fas fa-phone"></i> ${req.mobile || 'N/A'} | <i class="fas fa-hashtag"></i> ${req.transactionId || 'N/A'}</span>
+                                    <span class="req-detail"><i class="fas fa-credit-card"></i> ${req.paymentMethod || 'N/A'}</span>
+                                    <span class="req-detail" style="font-size:0.7rem;opacity:0.6;"><i class="far fa-clock"></i> ${req.timestamp ? timeAgo(req.timestamp) : 'অজানা'}</span>
+                                </div>
+                                <div class="req-actions">
+                                    <button class="approve-btn" onclick="approveCreditRequest('${id}')"><i class="fas fa-check"></i> ওকে</button>
+                                    <button class="delete-req-btn" onclick="deleteCreditRequest('${id}')"><i class="fas fa-trash-alt"></i> ডিলিট</button>
+                                </div>
+                            </div>
+                        `;
+            });
+            creditRequestsAdminContainer.innerHTML = html;
+        }
+
+        function approveCreditRequest(id) {
+            const req = creditRequests[id];
+            if (!req) return;
+            if (!confirm(`"${req.mobile}" কে ${req.amount} টি ক্রেডিট প্রদান করবেন?`)) return;
+            database.ref('users/' + req.mobile + '/credit').once('value').then(snap => {
+                const current = snap.val() || 0;
+                database.ref('users/' + req.mobile + '/credit').set(current + req.amount).then(() => {
+                    getCreditRequestsRef().child(id).remove().then(() => {
+                        alert(`${req.amount} টি ক্রেডিট যুক্ত করা হয়েছে!`);
+                        loadCreditRequests();
+                        if (currentUser && currentUser.mobile === req.mobile) {
+                            updateCreditDisplay();
+                        }
+                    }).catch(err => alert('রিকোয়েস্ট ডিলিট ব্যর্থ: ' + err.message));
+                }).catch(err => alert('ক্রেডিট আপডেট ব্যর্থ: ' + err.message));
+            }).catch(err => alert('ইউজার চেক করতে সমস্যা: ' + err.message));
+        }
+
+        function deleteCreditRequest(id) {
+            if (!confirm('আপনি কি এই রিকোয়েস্ট ডিলিট করতে চান?')) return;
+            getCreditRequestsRef().child(id).remove().then(() => {
+                alert('রিকোয়েস্ট ডিলিট সম্পন্ন!');
+                loadCreditRequests();
+            }).catch(err => alert('ডিলিট ব্যর্থ: ' + err.message));
+        }
+
+        // ------ Render functions ------
+        function renderProfile() {
+            if (currentUser) {
+                const isContractor = (currentUser.type === 'কনট্রাকটর');
+                profileInfo.innerHTML = `
+                            <p><i class="fas fa-user"></i> <strong>নাম:</strong> ${currentUser.name}</p>
+                            <p><i class="fas fa-phone"></i> <strong>মোবাইল:</strong> ${currentUser.mobile}</p>
+                            <p><i class="fas fa-user-tag"></i> <strong>টাইপ:</strong> ${currentUser.type}</p>
+                            <p><i class="fas fa-wrench"></i> <strong>কাজের জন্য:</strong> ${currentUser.work || 'উল্লেখিত নয়'}</p>
+                        `;
+                logoutBtn.style.display = 'inline-block';
+                jobPostBtn.style.display = isContractor ? 'block' : 'none';
+                if (isContractor) {
+                    creditSection.style.display = 'block';
+                    updateCreditDisplay();
+                } else {
+                    creditSection.style.display = 'none';
+                }
+                renderMyJobs();
+                renderViewedJobs();
+            } else {
+                profileInfo.innerHTML = `<p class="empty">কোনো তথ্য নেই। রেজিষ্ট্রেশন করুন।</p>`;
+                logoutBtn.style.display = 'none';
+                jobPostBtn.style.display = 'none';
+                creditSection.style.display = 'none';
+                myJobsContainer.innerHTML = '';
+                viewedJobsContainer.innerHTML = '';
+            }
+        }
+
+        function renderMyJobs() {
+            if (!currentUser || currentUser.type !== 'কনট্রাকটর') {
+                myJobsContainer.innerHTML = '';
+                return;
+            }
+            const myJobs = allJobs.filter(j => j.postedBy === currentUser.mobile);
+            if (myJobs.length === 0) {
+                myJobsContainer.innerHTML = `<div class="empty-state" style="padding:10px 0;">আপনার কোনো পোস্ট নেই।</div>`;
+                return;
+            }
+            let html = `<h4 style="margin-bottom:12px; font-weight:600; border-top:1px solid rgba(0,0,0,0.04); padding-top:18px;"><i class="fas fa-list-ul"></i> আপনার পোস্টসমূহ</h4>`;
+            myJobs.sort((a, b) => b.id - a.id).forEach(job => {
+                html += `
+                            <div class="job-item" style="margin-bottom:12px;">
+                                <div class="job-title"><i class="fas fa-map-pin"></i> ${job.location}</div>
+                                <div class="job-meta"><i class="fas fa-tools"></i> ${job.work} · ${job.type} · ${job.quantity} জন</div>
+                                ${job.rules ? `<div class="job-desc" style="font-size:0.85rem; opacity:0.8; margin-top:6px;"><i class="fas fa-file-alt"></i> ${job.rules}</div>` : ''}
+                                <div class="job-time"><i class="far fa-clock"></i> ${timeAgo(job.id)}</div>
+                                <div class="job-actions">
+                                    <button class="edit-btn" data-id="${job.id}"><i class="fas fa-edit"></i> এডিট</button>
+                                    <button class="delete-btn" data-id="${job.id}"><i class="fas fa-trash-alt"></i> ডিলিট</button>
+                                </div>
+                            </div>
+                        `;
+            });
+            myJobsContainer.innerHTML = html;
+
+            myJobsContainer.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    const id = parseInt(this.dataset.id);
+                    editJob(id);
+                });
+            });
+            myJobsContainer.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    const id = parseInt(this.dataset.id);
+                    deleteJob(id);
+                });
+            });
+        }
+
+        function renderViewedJobs() {
+            if (!currentUser) { viewedJobsContainer.innerHTML = ''; return; }
+            const now = Date.now();
+            let changed = false;
+            for (const [jobId, ts] of Object.entries(viewedMap)) {
+                if (now - ts >= 24 * 60 * 60 * 1000) {
+                    delete viewedMap[jobId];
+                    changed = true;
+                }
+            }
+            if (changed) {
+                getViewedRef(currentUser.mobile).set(viewedMap);
+            }
+            const viewedJobIds = Object.keys(viewedMap).map(id => parseInt(id));
+            const viewedJobs = allJobs.filter(j => viewedJobIds.includes(j.id));
+            if (viewedJobs.length === 0) {
+                viewedJobsContainer.innerHTML =
+                    `<div class="empty-state" style="padding:10px 0;">আপনি এখনো কোনো জব দেখেননি।</div>`;
+                return;
+            }
+            let html =
+                `<h4 style="margin-bottom:12px; font-weight:600; border-top:1px solid rgba(0,0,0,0.04); padding-top:18px;"><i class="fas fa-eye"></i> আপনার দেখা পোস্ট (২৪ ঘন্টা)</h4>`;
+            viewedJobs.sort((a, b) => b.id - a.id).forEach(job => {
+                const timeLeft = Math.max(0, 24 - Math.floor((Date.now() - viewedMap[job.id]) / (60 * 60 * 1000)));
+                html += `
+                            <div class="job-item" style="margin-bottom:12px;">
+                                <div class="job-title"><i class="fas fa-map-pin"></i> ${job.location}</div>
+                                <div class="job-meta"><i class="fas fa-tools"></i> ${job.work} · ${job.type} · ${job.quantity} জন</div>
+                                ${job.rules ? `<div class="job-desc" style="font-size:0.85rem; opacity:0.8; margin-top:6px;"><i class="fas fa-file-alt"></i> ${job.rules}</div>` : ''}
+                                <div class="job-time"><i class="far fa-clock"></i> ${timeAgo(job.id)} · <i class="far fa-hourglass"></i> বাকি ${timeLeft} ঘন্টা</div>
+                                <div class="mobile-display"><i class="fas fa-phone"></i> ${job.postedBy} <button class="copy-btn" data-mobile="${job.postedBy}"><i class="fas fa-copy"></i> কপি</button></div>
+                            </div>
+                        `;
+            });
+            viewedJobsContainer.innerHTML = html;
+
+            viewedJobsContainer.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const mobile = this.dataset.mobile;
+                    navigator.clipboard.writeText(mobile).then(() => {
+                        alert('মোবাইল নম্বর কপি করা হয়েছে!');
+                    }).catch(() => {
+                        const textArea = document.createElement('textarea');
+                        textArea.value = mobile;
+                        document.body.appendChild(textArea);
+                        textArea.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(textArea);
+                        alert('মোবাইল নম্বর কপি করা হয়েছে!');
+                    });
+                });
+            });
+        }
+
+        // ----- লাইক ফাংশনালিটি -----
+        function toggleLike(jobId) {
+            if (!currentUser) {
+                alert('দয়া করে লগইন করুন।');
+                return;
+            }
+            const jobIndex = allJobs.findIndex(j => j.id === jobId);
+            if (jobIndex === -1) return;
+            const job = allJobs[jobIndex];
+            if (!job.likes) job.likes = {};
+            const userId = currentUser.mobile;
+            if (job.likes[userId]) {
+                delete job.likes[userId];
+            } else {
+                job.likes[userId] = true;
+            }
+            // আপডেট
+            allJobs[jobIndex] = job;
+            getJobsRef().set(allJobs).then(() => {
+                renderDashboard();
+            }).catch(err => alert('লাইক আপডেট ব্যর্থ: ' + err.message));
+        }
+
+        function renderJobDetail(jobId) {
+            const job = allJobs.find(j => j.id === jobId);
+            if (!job) {
+                jobDetailContainer.innerHTML = `<div class="empty-state">জবটি পাওয়া যায়নি।</div>`;
+                return;
+            }
+            const isOwner = currentUser && currentUser.mobile === job.postedBy;
+            const likeCount = job.likes ? Object.keys(job.likes).length : 0;
+            const isLiked = currentUser && job.likes && job.likes[currentUser.mobile];
+            let html = `
+                        <div class="job-item" style="border-radius:36px; padding:26px 22px;">
+                            <div class="job-title" style="font-size:1.4rem;"><i class="fas fa-map-pin"></i> ${job.location}</div>
+                            <div class="job-meta" style="margin-top:12px; padding:8px 20px; border-radius:60px; display:inline-flex; gap:16px; flex-wrap:wrap;">
+                                <span><i class="fas fa-tools"></i> ${job.work}</span>
+                                <span><i class="fas fa-users"></i> ${job.type}</span>
+                                <span><i class="fas fa-sort-numeric-up"></i> ${job.quantity} জন</span>
+                            </div>
+                            ${job.rules ? `<div style="margin-top:16px; background:rgba(0,180,255,0.04); padding:16px 20px; border-radius:28px; border-left:4px solid #00aaff;"><strong><i class="fas fa-file-alt"></i> কাজের শর্ত / নিয়ম:</strong><br>${job.rules}</div>` : ''}
+                            <div style="margin-top:16px; display:flex; align-items:center; gap:12px; background:rgba(0,180,255,0.04); padding:14px 20px; border-radius:60px; border:1px solid rgba(0,180,255,0.08);">
+                                <span style="font-weight:500;"><i class="fas fa-phone"></i> কনট্রাকটর:</span>
+                                <span style="font-weight:600; letter-spacing:0.5px;">${job.postedBy}</span>
+                                <button class="copy-btn" data-mobile="${job.postedBy}" style="margin-left:auto;"><i class="fas fa-copy"></i> কপি</button>
+                            </div>
+                            <div style="margin-top:14px; opacity:0.6; font-size:0.8rem;"><i class="far fa-clock"></i> পোস্ট করা হয়েছে: ${timeAgo(job.id)}</div>
+                            ${isOwner ? `<div style="margin-top:18px;"><button class="btn" style="background:rgba(0,180,255,0.08); border-color:rgba(0,180,255,0.15); padding:10px 24px;" id="editFromDetailBtn" data-id="${job.id}"><i class="fas fa-edit"></i> এডিট</button> <button class="btn" style="background:rgba(255,0,80,0.08); border-color:rgba(255,0,80,0.12); padding:10px 24px;" id="deleteFromDetailBtn" data-id="${job.id}"><i class="fas fa-trash-alt"></i> ডিলিট</button></div>` : ''}
+                            <div style="margin-top:16px; display:flex; align-items:center; gap:12px;">
+                                <button class="like-btn ${isLiked ? 'liked' : ''}" data-id="${job.id}"><i class="fas fa-thumbs-up"></i> <span class="like-count">${likeCount}</span></button>
+                            </div>
+                        </div>
+                    `;
+            jobDetailContainer.innerHTML = html;
+
+            jobDetailContainer.querySelector('.copy-btn')?.addEventListener('click', function() {
+                const mobile = this.dataset.mobile;
+                navigator.clipboard.writeText(mobile).then(() => {
+                    alert('মোবাইল নম্বর কপি করা হয়েছে!');
+                }).catch(() => {
+                    const textArea = document.createElement('textarea');
+                    textArea.value = mobile;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    alert('মোবাইল নম্বর কপি করা হয়েছে!');
+                });
+            });
+
+            jobDetailContainer.querySelector('.like-btn')?.addEventListener('click', function() {
+                const id = parseInt(this.dataset.id);
+                toggleLike(id);
+                // ডিটেইল পেজ রিফ্রেশ
+                setTimeout(() => renderJobDetail(id), 300);
+            });
+
+            if (isOwner) {
+                document.getElementById('editFromDetailBtn')?.addEventListener('click', function() {
+                    const id = parseInt(this.dataset.id);
+                    editJob(id);
+                });
+                document.getElementById('deleteFromDetailBtn')?.addEventListener('click', function() {
+                    const id = parseInt(this.dataset.id);
+                    deleteJob(id);
+                });
+            }
+        }
+
+        function renderDashboard() {
+            let filtered = allJobs;
+            if (searchTerm.trim() !== '') {
+                const term = searchTerm.trim().toLowerCase();
+                filtered = allJobs.filter(job => job.location.toLowerCase().includes(term));
+            }
+
+            if (filtered.length === 0) {
+                jobListContainer.innerHTML =
+                    `<div class="empty-state"><i class="fas fa-inbox"></i> ${searchTerm.trim() !== '' ? 'আপনার খোঁজার সাথে মেলে এমন কোনো পোস্ট নেই।' : 'এখনো কোনো জব পোস্ট করা হয়নি।'}</div>`;
+                return;
+            }
+            const sorted = [...filtered].sort((a, b) => b.id - a.id);
+            let html = '';
+            sorted.forEach((job) => {
+                const likeCount = job.likes ? Object.keys(job.likes).length : 0;
+                const isLiked = currentUser && job.likes && job.likes[currentUser.mobile];
+                html += `
+                            <div class="job-item">
+                                <div class="job-title"><i class="fas fa-map-pin"></i> ${job.location}</div>
+                                <div class="job-meta">
+                                    <span><i class="fas fa-tools"></i> ${job.work}</span>
+                                    <span><i class="fas fa-users"></i> ${job.type}</span>
+                                    <span><i class="fas fa-sort-numeric-up"></i> ${job.quantity} জন</span>
+                                </div>
+                                ${job.rules ? `<div class="job-desc" style="font-size:0.85rem; opacity:0.8; margin-top:6px;"><i class="fas fa-file-alt"></i> ${job.rules}</div>` : ''}
+                                <div class="job-time"><i class="far fa-clock"></i> ${timeAgo(job.id)}</div>
+                                <div class="job-footer">
+                                    <button class="ok-btn" data-id="${job.id}"><i class="fas fa-eye"></i> বিস্তারিত দেখুন</button>
+                                    <button class="like-btn ${isLiked ? 'liked' : ''}" data-id="${job.id}"><i class="fas fa-thumbs-up"></i> <span class="like-count">${likeCount}</span></button>
+                                </div>
+                            </div>
+                        `;
+            });
+            jobListContainer.innerHTML = html;
+
+            jobListContainer.querySelectorAll('.ok-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const jobId = parseInt(this.dataset.id);
+                    if (!currentUser) {
+                        alert('দয়া করে লগইন করুন।');
+                        return;
+                    }
+                    if (currentUser.type === 'মিস্ত্রি') {
+                        deductCredit(1, (ok) => {
+                            if (!ok) return;
+                            viewedMap[jobId] = Date.now();
+                            getViewedRef(currentUser.mobile).set(viewedMap);
+                            renderJobDetail(jobId);
+                            showPage('jobDetailPage');
+                            updateCreditDisplay();
+                            renderViewedJobs();
+                        });
+                    } else {
+                        viewedMap[jobId] = Date.now();
+                        getViewedRef(currentUser.mobile).set(viewedMap);
+                        renderJobDetail(jobId);
+                        showPage('jobDetailPage');
+                        renderViewedJobs();
+                    }
+                });
+            });
+
+            jobListContainer.querySelectorAll('.like-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const id = parseInt(this.dataset.id);
+                    toggleLike(id);
+                });
+            });
+        }
+
+        // ------ User List functions ------
+        function renderUserList(filter = '') {
+            database.ref('users').once('value').then(snap => {
+                const data = snap.val();
+                allUsers = data || {};
+                let mistriHtml = '';
+                let contractorHtml = '';
+                let serialM = 1;
+                let serialC = 1;
+                const search = filter.trim().toLowerCase();
+
+                for (const [mobile, user] of Object.entries(allUsers)) {
+                    const nameMatch = user.name.toLowerCase().includes(search);
+                    const mobileMatch = mobile.toLowerCase().includes(search);
+                    if (search && !nameMatch && !mobileMatch) continue;
+
+                    if (user.type === 'মিস্ত্রি') {
+                        mistriHtml += `
+                                    <div class="user-list-item" data-mobile="${mobile}">
+                                        <div class="user-info">
+                                            <span class="user-name">${serialM++}. ${user.name}</span>
+                                            <span class="user-mobile"><i class="fas fa-phone"></i> ${mobile}</span>
+                                        </div>
+                                        <div class="user-actions">
+                                            <button class="edit-user-btn" data-mobile="${mobile}"><i class="fas fa-edit"></i></button>
+                                            <button class="delete-user-btn" data-mobile="${mobile}"><i class="fas fa-trash-alt"></i></button>
+                                        </div>
+                                    </div>
+                                `;
+                    } else if (user.type === 'কনট্রাকটর') {
+                        contractorHtml += `
+                                    <div class="user-list-item" data-mobile="${mobile}">
+                                        <div class="user-info">
+                                            <span class="user-name">${serialC++}. ${user.name}</span>
+                                            <span class="user-mobile"><i class="fas fa-phone"></i> ${mobile}</span>
+                                        </div>
+                                        <div class="user-actions">
+                                            <button class="edit-user-btn" data-mobile="${mobile}"><i class="fas fa-edit"></i></button>
+                                            <button class="delete-user-btn" data-mobile="${mobile}"><i class="fas fa-trash-alt"></i></button>
+                                        </div>
+                                    </div>
+                                `;
+                    }
+                }
+
+                let html = `
+                            <div class="user-list-grid">
+                                <div class="user-list-column">
+                                    <div class="column-title"><i class="fas fa-user-cog"></i> মিস্ত্রি (${serialM - 1})</div>
+                                    ${mistriHtml || '<div class="empty-state" style="padding:12px 0;">কোনো মিস্ত্রি নেই</div>'}
+                                </div>
+                                <div class="user-list-column">
+                                    <div class="column-title"><i class="fas fa-user-tie"></i> কনট্রাকটর (${serialC - 1})</div>
+                                    ${contractorHtml || '<div class="empty-state" style="padding:12px 0;">কোনো কনট্রাকটর নেই</div>'}
+                                </div>
+                            </div>
+                        `;
+
+                userListContainer.innerHTML = html;
+
+                userListContainer.querySelectorAll('.user-list-item').forEach(item => {
+                    item.addEventListener('click', function(e) {
+                        if (e.target.closest('.user-actions')) return;
+                        const mobile = this.dataset.mobile;
+                        showUserDetail(mobile);
+                    });
+                });
+
+                userListContainer.querySelectorAll('.edit-user-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const mobile = this.dataset.mobile;
+                        editUser(mobile);
+                    });
+                });
+
+                userListContainer.querySelectorAll('.delete-user-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const mobile = this.dataset.mobile;
+                        deleteUser(mobile);
+                    });
+                });
+
+            }).catch(err => {
+                userListContainer.innerHTML = `<div class="empty-state">ইউজার লোড করতে সমস্যা: ${err.message}</div>`;
+            });
+        }
+
+        function renderContractorList(filter = '') {
+            database.ref('users').once('value').then(snap => {
+                const data = snap.val();
+                allUsers = data || {};
+                let html = '';
+                let serial = 1;
+                const search = filter.trim().toLowerCase();
+
+                for (const [mobile, user] of Object.entries(allUsers)) {
+                    if (user.type !== 'কনট্রাকটর') continue;
+                    const nameMatch = user.name.toLowerCase().includes(search);
+                    const mobileMatch = mobile.toLowerCase().includes(search);
+                    if (search && !nameMatch && !mobileMatch) continue;
+
+                    html += `
+                                <div class="user-list-item" data-mobile="${mobile}">
+                                    <div class="user-info">
+                                        <span class="user-name">${serial++}. ${user.name}</span>
+                                        <span class="user-mobile"><i class="fas fa-phone"></i> ${mobile}</span>
+                                    </div>
+                                    <div class="user-actions">
+                                        <button class="edit-user-btn" data-mobile="${mobile}"><i class="fas fa-edit"></i></button>
+                                        <button class="delete-user-btn" data-mobile="${mobile}"><i class="fas fa-trash-alt"></i></button>
+                                    </div>
+                                </div>
+                            `;
+                }
+                if (!html) html = '<div class="empty-state">কোনো কনট্রাকটর নেই</div>';
+                contractorListContainer.innerHTML = html;
+
+                contractorListContainer.querySelectorAll('.user-list-item').forEach(item => {
+                    item.addEventListener('click', function(e) {
+                        if (e.target.closest('.user-actions')) return;
+                        const mobile = this.dataset.mobile;
+                        showUserDetail(mobile);
+                    });
+                });
+
+                contractorListContainer.querySelectorAll('.edit-user-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const mobile = this.dataset.mobile;
+                        editUser(mobile);
+                    });
+                });
+
+                contractorListContainer.querySelectorAll('.delete-user-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const mobile = this.dataset.mobile;
+                        deleteUser(mobile);
+                    });
+                });
+            }).catch(err => {
+                contractorListContainer.innerHTML = `<div class="empty-state">কনট্রাকটর লোড করতে সমস্যা: ${err.message}</div>`;
+            });
+        }
+
+        function showUserDetail(mobile) {
+            const user = allUsers[mobile];
+            if (!user) {
+                userDetailContainer.innerHTML = `<div class="empty-state">ইউজার পাওয়া যায়নি</div>`;
+                return;
+            }
+            let html = `
+                        <div class="user-detail-card">
+                            <h3 style="margin-bottom:16px;"><i class="fas fa-id-card"></i> ইউজার তথ্য</h3>
+                            <p><span class="label"><i class="fas fa-user"></i> নাম:</span> ${user.name}</p>
+                            <p><span class="label"><i class="fas fa-phone"></i> মোবাইল:</span> ${mobile}</p>
+                            <p><span class="label"><i class="fas fa-user-tag"></i> টাইপ:</span> ${user.type}</p>
+                            <p><span class="label"><i class="fas fa-wrench"></i> কাজের জন্য:</span> ${user.work || 'উল্লেখিত নয়'}</p>
+                            <p><span class="label"><i class="fas fa-coins"></i> ক্রেডিট:</span> ${user.credit || 0}</p>
+                            ${isAdmin ? `
+                            <div class="credit-edit-row">
+                                <input type="number" id="editCreditAmount" value="1" min="1" style="flex:1; width:80px;" />
+                                <button class="credit-add-btn" id="creditAddBtn" data-mobile="${mobile}"><i class="fas fa-plus"></i> বাড়ান</button>
+                                <button class="credit-sub-btn" id="creditSubBtn" data-mobile="${mobile}"><i class="fas fa-minus"></i> কমান</button>
+                            </div>
+                            ` : ''}
+                            <button class="btn-logout" id="closeUserDetailBtn" style="margin-top:16px;"><i class="fas fa-times"></i> বন্ধ করুন</button>
+                        </div>
+                    `;
+            userDetailContainer.innerHTML = html;
+            document.getElementById('closeUserDetailBtn').addEventListener('click', function() {
+                goBack();
+            });
+
+            if (isAdmin) {
+                document.getElementById('creditAddBtn')?.addEventListener('click', function() {
+                    const mobile = this.dataset.mobile;
+                    const amount = parseInt(document.getElementById('editCreditAmount').value) || 1;
+                    if (amount < 1) { alert('১ বা তার বেশি দিন'); return; }
+                    database.ref('users/' + mobile + '/credit').once('value').then(snap => {
+                        const current = snap.val() || 0;
+                        database.ref('users/' + mobile + '/credit').set(current + amount).then(() => {
+                            alert(`${amount} ক্রেডিট বাড়ানো হয়েছে।`);
+                            showUserDetail(mobile);
+                            if (currentUser && currentUser.mobile === mobile) updateCreditDisplay();
+                        });
+                    });
+                });
+                document.getElementById('creditSubBtn')?.addEventListener('click', function() {
+                    const mobile = this.dataset.mobile;
+                    const amount = parseInt(document.getElementById('editCreditAmount').value) || 1;
+                    if (amount < 1) { alert('১ বা তার বেশি দিন'); return; }
+                    database.ref('users/' + mobile + '/credit').once('value').then(snap => {
+                        let current = snap.val() || 0;
+                        if (current < amount) {
+                            alert('ক্রেডিট কম, সম্পূর্ণ কমানো যাবে না।');
+                            return;
+                        }
+                        database.ref('users/' + mobile + '/credit').set(current - amount).then(() => {
+                            alert(`${amount} ক্রেডিট কমানো হয়েছে।`);
+                            showUserDetail(mobile);
+                            if (currentUser && currentUser.mobile === mobile) updateCreditDisplay();
+                        });
+                    });
+                });
+            }
+            showPage('userDetailPage');
+        }
+
+        function deleteUser(mobile) {
+            if (confirm(`আপনি কি "${allUsers[mobile]?.name || mobile}" কে ডিলিট করতে চান?`)) {
+                database.ref('users/' + mobile).remove().then(() => {
+                    alert('ইউজার ডিলিট সম্পন্ন!');
+                    if (currentUser && currentUser.mobile === mobile) {
+                        currentUser = null;
+                        viewedMap = {};
+                        refreshUI();
+                    }
+                    renderUserList(userSearchInput.value);
+                    renderContractorList(contractorSearchInput.value);
+                    loadAdminStats();
+                }).catch(err => {
+                    alert('ডিলিট করতে সমস্যা: ' + err.message);
+                });
+            }
+        }
+
+        function editUser(mobile) {
+            const user = allUsers[mobile];
+            if (!user) return;
+            const newName = prompt('নতুন নাম লিখুন:', user.name);
+            if (newName === null) return;
+            const newWork = prompt('কাজের জন্য লিখুন:', user.work || '');
+            if (newWork === null) return;
+
+            const updatedUser = { ...user, name: newName.trim() || user.name, work: newWork.trim() || '' };
+            database.ref('users/' + mobile).update(updatedUser).then(() => {
+                alert('ইউজার তথ্য আপডেট সম্পন্ন!');
+                if (currentUser && currentUser.mobile === mobile) {
+                    currentUser = updatedUser;
+                    refreshUI();
+                }
+                renderUserList(userSearchInput.value);
+                renderContractorList(contractorSearchInput.value);
+            }).catch(err => {
+                alert('আপডেট করতে সমস্যা: ' + err.message);
+            });
+        }
+
+        // ------ edit & delete jobs ------
+        function editJob(id) {
+            const job = allJobs.find(j => j.id === id);
+            if (!job) return;
+            if (!currentUser || currentUser.mobile !== job.postedBy) {
+                alert('আপনি এই পোস্ট এডিট করতে পারবেন না।');
+                return;
+            }
+            jobLocation.value = job.location;
+            jobWork.value = job.work;
+            jobType.value = job.type;
+            jobQuantity.value = job.quantity;
+            jobRules.value = job.rules || '';
+            allJobs = allJobs.filter(j => j.id !== id);
+            getJobsRef().set(allJobs);
+            showPage('jobPostPage');
+            const submitBtn = jobPostForm.querySelector('.form-btn');
+            submitBtn.textContent = '<i class="fas fa-sync-alt"></i> আপডেট করুন';
+            jobPostForm.onsubmit = function(e) {
+                e.preventDefault();
+                updateJob(id);
+            };
+        }
+
+        function updateJob(oldId) {
+            const location = jobLocation.value.trim();
+            const work = jobWork.value.trim();
+            const type = jobType.value;
+            const quantity = jobQuantity.value.trim();
+            const rules = jobRules.value.trim();
+            if (!location || !work || !type || !quantity) {
+                alert('সব তথ্য পূরণ করুন।');
+                return;
+            }
+            const newJob = {
+                id: Date.now(),
+                location: location,
+                work: work,
+                type: type,
+                quantity: quantity,
+                postedBy: currentUser.mobile,
+                timestamp: new Date().toISOString(),
+                rules: rules || '',
+                likes: {}
+            };
+            allJobs.push(newJob);
+            getJobsRef().set(allJobs);
+            refreshUI();
+            alert('জব আপডেট সম্পন্ন!');
+            showPage('profilePage');
+            jobPostForm.reset();
+            jobPostForm.onsubmit = defaultJobSubmit;
+            const submitBtn = jobPostForm.querySelector('.form-btn');
+            submitBtn.textContent = '<i class="fas fa-check-circle"></i> পোস্ট সম্পন্ন';
+        }
+
+        function deleteJob(id) {
+            if (!currentUser) return;
+            const job = allJobs.find(j => j.id === id);
+            if (!job) return;
+            if (currentUser.mobile !== job.postedBy) {
+                alert('আপনি এই পোস্ট ডিলিট করতে পারবেন না।');
+                return;
+            }
+            if (confirm('আপনি কি এই পোস্ট ডিলিট করতে চান?')) {
+                allJobs = allJobs.filter(j => j.id !== id);
+                getJobsRef().set(allJobs);
+                refreshUI();
+                renderMyJobs();
+                if (!document.getElementById('jobDetailPage').classList.contains('hidden')) {
+                    goBack();
+                }
+            }
+        }
+
+        // ------ default job submit ------
+        function defaultJobSubmit(e) {
+            e.preventDefault();
+            if (!currentUser) { alert('দয়া করে লগইন করুন।'); return; }
+            if (currentUser.type !== 'কনট্রাকটর') { alert('শুধুমাত্র কনট্রাকটর জব পোস্ট করতে পারেন।'); return; }
+            getUserCredit((credit) => {
+                if (credit < 1) {
+                    alert('ক্রেডিট কম! জব পোস্ট করতে ১ ক্রেডিট প্রয়োজন। দয়া করে ক্রেডিট ক্রয় করুন।');
+                    return;
+                }
+                const location = jobLocation.value.trim();
+                const work = jobWork.value.trim();
+                const type = jobType.value;
+                const quantity = jobQuantity.value.trim();
+                const rules = jobRules.value.trim();
+                if (!location || !work || !type || !quantity) {
+                    alert('সব তথ্য পূরণ করুন।');
+                    return;
+                }
+                deductCredit(1, (ok) => {
+                    if (!ok) return;
+                    const newJob = {
+                        id: Date.now(),
+                        location: location,
+                        work: work,
+                        type: type,
+                        quantity: quantity,
+                        postedBy: currentUser.mobile,
+                        timestamp: new Date().toISOString(),
+                        rules: rules || '',
+                        likes: {}
+                    };
+                    allJobs.push(newJob);
+                    getJobsRef().set(allJobs);
+                    refreshUI();
+                    alert('জব পোস্ট সম্পন্ন! (১ ক্রেডিট কেটে নেওয়া হয়েছে)');
+                    showPage('dashboardPage');
+                    jobPostForm.reset();
+                    updateCreditDisplay();
+                });
+            });
+        }
+
+        // ------ refresh all ------
+        function refreshUI() {
+            renderDashboard();
+            renderProfile();
+            loadAdminMessage();
+            loadSupportInfo();
+            loadPaymentMethods();
+            loadCreditRequests();
+        }
+
+        // ------ load data ------
+        function loadAllData() {
+            getJobsRef().once('value').then(snap => {
+                const data = snap.val();
+                allJobs = data || [];
+                renderDashboard();
+                if (currentUser) {
+                    renderMyJobs();
+                    renderViewedJobs();
+                }
+            }).catch(err => {
+                console.warn('jobs load error', err);
+                allJobs = [];
+                renderDashboard();
+            });
+
+            if (currentUser) {
+                getViewedRef(currentUser.mobile).once('value').then(snap => {
+                    const data = snap.val();
+                    viewedMap = data || {};
+                    renderViewedJobs();
+                }).catch(() => {
+                    viewedMap = {};
+                    renderViewedJobs();
+                });
+            }
+            loadAdminMessage();
+            loadSupportInfo();
+            loadPaymentMethods();
+            loadCreditRequests();
+        }
+
+        // ------ login / registration ------
+        regForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = regName.value.trim();
+            const mobile = regMobile.value.trim();
+            const password = regPassword.value.trim();
+            const type = regType.value;
+            const work = regWork.value.trim();
+
+            if (!name || !mobile || !password || !type) {
+                alert('দয়া করে সব তথ্য পূরণ করুন।');
+                return;
+            }
+
+            database.ref('users/' + mobile).once('value').then(snap => {
+                if (snap.exists()) {
+                    alert('এই মোবাইল নম্বর দিয়ে ইতিমধ্যে রেজিষ্ট্রেশন করা আছে।');
+                    return;
+                }
+                const newUser = {
+                    name: name,
+                    mobile: mobile,
+                    password: password,
+                    type: type,
+                    work: work || 'নির্দিষ্ট নয়',
+                    credit: 0
+                };
+                database.ref('users/' + mobile).set(newUser).then(() => {
+                    currentUser = newUser;
+                    loadAllData();
+                    refreshUI();
+                    alert('রেজিষ্ট্রেশন সম্পন্ন!');
+                    showPage('profilePage');
+                    regForm.reset();
+                }).catch(err => {
+                    alert('রেজিষ্ট্রেশন ব্যর্থ: ' + err.message);
+                });
+            }).catch(err => {
+                alert('চেক করতে সমস্যা: ' + err.message);
+            });
+        });
+
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const mobile = loginMobile.value.trim();
+            const password = loginPassword.value.trim();
+
+            database.ref('users/' + mobile).once('value').then(snap => {
+                const data = snap.val();
+                if (!data) {
+                    alert('এই মোবাইল নম্বর দিয়ে কোনো অ্যাকাউন্ট নেই।');
+                    return;
+                }
+                if (data.password === password) {
+                    currentUser = data;
+                    loadAllData();
+                    refreshUI();
+                    alert('লগইন সফল!');
+                    showPage('profilePage');
+                } else {
+                    alert('পাসওয়ার্ড ভুল।');
+                }
+                loginForm.reset();
+            }).catch(err => {
+                alert('লগইন ব্যর্থ: ' + err.message);
+            });
+        });
+
+        // ------ logout ------
+        logoutBtn.addEventListener('click', function() {
+            currentUser = null;
+            viewedMap = {};
+            isAdmin = false;
+            refreshUI();
+            alert('লগআউট সম্পন্ন।');
+            showPage('dashboardPage');
+        });
+
+        // ------ buy credit ------
+        buyCreditBtn.addEventListener('click', function() {
+            if (!currentUser) { alert('দয়া করে লগইন করুন।'); return; }
+            if (currentUser.type !== 'কনট্রাকটর') {
+                alert('শুধুমাত্র কনট্রাকটররা ক্রেডিট ক্রয় করতে পারেন।');
+                return;
+            }
+            creditAmountInput.value = 1;
+            updateTotalPrice();
+            creditPurchaseStep1.style.display = 'block';
+            creditPurchaseStep2.style.display = 'none';
+            selectedPaymentMethodId = null;
+            purchaseUserMobile.value = currentUser.mobile || '';
+            purchaseTransactionId.value = '';
+            document.querySelectorAll('.payment-method-item').forEach(el => el.classList.remove('selected'));
+            showPage('creditPurchasePage');
+        });
+
+        // ------ Credit Purchase ------
+        creditAmountInput.addEventListener('input', updateTotalPrice);
+
+        function updateTotalPrice() {
+            const amount = parseInt(creditAmountInput.value) || 0;
+            creditTotalPrice.textContent = amount * creditPrice;
+        }
+
+        creditPurchaseNextBtn.addEventListener('click', function() {
+            const amount = parseInt(creditAmountInput.value) || 0;
+            if (amount < 1) {
+                alert('অনুগ্রহ করে ১ বা তার বেশি ক্রেডিট নির্বাচন করুন।');
+                return;
+            }
+            loadPaymentMethods();
+            creditPurchaseStep1.style.display = 'none';
+            creditPurchaseStep2.style.display = 'block';
+            purchaseUserMobile.value = currentUser.mobile || '';
+        });
+
+        creditPurchaseSubmitBtn.addEventListener('click', function() {
+            const amount = parseInt(creditAmountInput.value) || 0;
+            if (amount < 1) {
+                alert('ক্রেডিট পরিমান সঠিক নয়।');
+                return;
+            }
+            if (!selectedPaymentMethodId) {
+                alert('দয়া করে একটি পেমেন্ট মেথড নির্বাচন করুন।');
+                return;
+            }
+            const mobile = purchaseUserMobile.value.trim();
+            if (!mobile) {
+                alert('আপনার মোবাইল নম্বর দিন।');
+                return;
+            }
+            const txnId = purchaseTransactionId.value.trim();
+            if (!txnId) {
+                alert('ট্রানজেকশন আইডি দিন।');
+                return;
+            }
+            const pm = paymentMethods[selectedPaymentMethodId];
+            if (!pm) {
+                alert('পেমেন্ট মেথড পাওয়া যায়নি।');
+                return;
+            }
+
+            const request = {
+                amount: amount,
+                mobile: mobile,
+                transactionId: txnId,
+                paymentMethod: pm.label + ': ' + pm.value,
+                timestamp: Date.now(),
+                userId: currentUser.mobile
+            };
+
+            getCreditRequestsRef().push(request).then(() => {
+                alert('আপনার ক্রেডিট ক্রয়ের অনুরোধ জমা দেওয়া হয়েছে। অ্যাডমিন অনুমোদন দিলে ক্রেডিট যোগ হবে।');
+                showPage('profilePage');
+                loadCreditRequests();
+            }).catch(err => {
+                alert('অনুরোধ জমা দিতে সমস্যা: ' + err.message);
+            });
+        });
+
+        // ------ Customer Service ------
+        document.getElementById('appInfoBtn').addEventListener('click', function() {
+            showPage('customerServicePage');
+            loadSupportInfo();
+        });
+
+        // ------ Admin Support Edit ------
+        adminSupportBtn.addEventListener('click', function() {
+            showPage('adminSupportPage');
+            renderAdminSupportForm();
+        });
+
+        function renderAdminSupportForm() {
+            const container = document.getElementById('adminSupportFormContainer');
+            if (!container) return;
+            let html = `
+                        <form id="adminSupportForm">
+                            <label><i class="fas fa-phone"></i> মোবাইল নম্বর</label>
+                            <input type="text" id="supportMobile" value="${supportInfo.mobile || ''}" placeholder="মোবাইল নম্বর" />
+                            <label><i class="fab fa-facebook"></i> ফেসবুক আইডি</label>
+                            <input type="text" id="supportFacebook" value="${supportInfo.facebook || ''}" placeholder="ফেসবুক আইডি" />
+                            <label><i class="fas fa-envelope"></i> ইমেইল</label>
+                            <input type="text" id="supportEmail" value="${supportInfo.email || ''}" placeholder="ইমেইল" />
+                            <button type="submit" class="form-btn"><i class="fas fa-save"></i> সংরক্ষণ করুন</button>
+                        </form>
+                        <button class="btn-logout" style="margin-top:14px;" onclick="deleteAllSupportInfo()"><i class="fas fa-trash-alt"></i> সব ডিলিট করুন</button>
+                    `;
+            container.innerHTML = html;
+
+            document.getElementById('adminSupportForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const mobile = document.getElementById('supportMobile').value.trim();
+                const facebook = document.getElementById('supportFacebook').value.trim();
+                const email = document.getElementById('supportEmail').value.trim();
+
+                const data = {};
+                if (mobile) data.mobile = mobile;
+                if (facebook) data.facebook = facebook;
+                if (email) data.email = email;
+
+                getSupportInfoRef().set(data).then(() => {
+                    alert('কাস্টমার সার্ভিস তথ্য সংরক্ষিত!');
+                    loadSupportInfo();
+                    renderAdminSupportForm();
+                }).catch(err => alert('সংরক্ষণ ব্যর্থ: ' + err.message));
+            });
+        }
+
+        function deleteAllSupportInfo() {
+            if (!confirm('আপনি কি সব কাস্টমার সার্ভিস তথ্য ডিলিট করতে চান?')) return;
+            getSupportInfoRef().remove().then(() => {
+                alert('সব তথ্য ডিলিট সম্পন্ন!');
+                loadSupportInfo();
+                renderAdminSupportForm();
+            }).catch(err => alert('ডিলিট ব্যর্থ: ' + err.message));
+        }
+
+        // ------ Payment Methods Admin ------
+        adminPaymentMethodsBtn.addEventListener('click', function() {
+            showPage('adminPaymentMethodsPage');
+            loadPaymentMethods();
+        });
+
+        addPaymentMethodBtn.addEventListener('click', addPaymentMethod);
+
+        // ------ Credit Requests Admin ------
+        adminCreditRequestsBtn.addEventListener('click', function() {
+            showPage('adminCreditRequestsPage');
+            loadCreditRequests();
+        });
+
+        // ------ Search ------
+        searchTrigger.addEventListener('click', function() {
+            searchWrapper.classList.add('active');
+            searchInput.focus();
+            searchTrigger.style.display = 'none';
+        });
+
+        searchClear.addEventListener('click', function() {
+            searchInput.value = '';
+            searchTerm = '';
+            searchWrapper.classList.remove('active');
+            searchTrigger.style.display = 'flex';
+            renderDashboard();
+        });
+
+        searchInput.addEventListener('input', function() {
+            searchTerm = this.value;
+            renderDashboard();
+        });
+
+        searchInput.addEventListener('blur', function() {
+            setTimeout(() => {
+                if (searchInput.value.trim() === '') {
+                    searchWrapper.classList.remove('active');
+                    searchTrigger.style.display = 'flex';
+                }
+            }, 200);
+        });
+
+        // ------ Theme (ডিফল্ট লাইট) ------
+        let isDark = false;
+        themeToggle.classList.remove('active');
+        document.body.classList.remove('dark-theme');
+        document.body.classList.add('light-theme');
+
+        themeToggle.addEventListener('click', function() {
+            isDark = !isDark;
+            if (isDark) {
+                document.body.classList.remove('light-theme');
+                document.body.classList.add('dark-theme');
+                themeToggle.classList.add('active');
+            } else {
+                document.body.classList.remove('dark-theme');
+                document.body.classList.add('light-theme');
+                themeToggle.classList.remove('active');
+            }
+        });
+
+        // ------ An01 ------
+        an01Btn.addEventListener('click', function() {
+            showPage('an01LoginPage');
+        });
+
+        an01LoginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const pass = an01Password.value.trim();
+            if (pass === 'ro154263ro') {
+                isAdmin = true;
+                alert('লগইন সফল! অ্যাডমিন প্যানেলে স্বাগতম।');
+                showPage('anAdminPage');
+                an01LoginForm.reset();
+                loadAdminStats();
+                loadAdminMessage();
+                adminMsgActions.style.display = 'none';
+                loadPaymentMethods();
+                loadCreditRequests();
+                loadSupportInfo();
+                adminFeatureToggle.classList.add('active');
+                adminMsgVisibilityToggle.classList.add('active');
+            } else {
+                alert('ভুল পাসওয়ার্ড!');
+                an01Password.value = '';
+                an01Password.focus();
+            }
+        });
+
+        // ------ Admin stats ------
+        function loadAdminStats() {
+            database.ref('users').once('value').then(snap => {
+                const data = snap.val();
+                const count = data ? Object.keys(data).length : 0;
+                document.getElementById('totalUsersCount').textContent = count;
+            }).catch(() => {
+                document.getElementById('totalUsersCount').textContent = 'ত্রুটি';
+            });
+
+            database.ref('jobs').once('value').then(snap => {
+                const data = snap.val();
+                const count = data ? data.length : 0;
+                document.getElementById('totalJobsCount').textContent = count;
+            }).catch(() => {
+                document.getElementById('totalJobsCount').textContent = 'ত্রুটি';
+            });
+        }
+
+        // ------ Admin Message Actions ------
+        adminMsgBtn.addEventListener('click', function() {
+            adminMsgEditInput.value = adminMessageData ? adminMessageData.text : '';
+            adminMsgEditModal.style.display = 'flex';
+        });
+
+        editAdminMsgBtn.addEventListener('click', function() {
+            adminMsgEditInput.value = adminMessageData ? adminMessageData.text : '';
+            adminMsgEditModal.style.display = 'flex';
+        });
+
+        deleteAdminMsgBtn.addEventListener('click', function() {
+            deleteAdminMessage();
+        });
+
+        adminMsgSaveBtn.addEventListener('click', function() {
+            const text = adminMsgEditInput.value.trim();
+            if (!text) {
+                alert('মেসেজ খালি রাখা যাবে না।');
+                return;
+            }
+            saveAdminMessage(text);
+        });
+
+        adminMsgCancelBtn.addEventListener('click', function() {
+            adminMsgEditModal.style.display = 'none';
+        });
+
+        adminMsgEditModal.addEventListener('click', function(e) {
+            if (e.target === this) adminMsgEditModal.style.display = 'none';
+        });
+
+        // ------ নতুন ফিচার: টগল কন্ট্রোল ------
+        adminFeatureToggle.addEventListener('click', function() {
+            this.classList.toggle('active');
+            showNotifications = this.classList.contains('active');
+            alert(showNotifications ? 'নোটিফিকেশন চালু করা হয়েছে।' : 'নোটিফিকেশন বন্ধ করা হয়েছে।');
+        });
+
+        adminMsgVisibilityToggle.addEventListener('click', function() {
+            this.classList.toggle('active');
+            adminMsgVisibleToAll = this.classList.contains('active');
+            alert(adminMsgVisibleToAll ? 'অ্যাডমিন মেসেজ সবাই দেখতে পাবে।' : 'অ্যাডমিন মেসেজ শুধু অ্যাডমিন দেখতে পাবে।');
+            loadAdminMessage();
+        });
+
+        // ------ Navigation ------
+        dashboardNavBtn.addEventListener('click', function() {
+            showPage('dashboardPage');
+            renderDashboard();
+        });
+
+        profileNavBtn.addEventListener('click', function() {
+            if (currentUser) {
+                showPage('profilePage');
+                renderProfile();
+            } else {
+                alert('দয়া করে প্রথমে রেজিষ্ট্রেশন করুন।');
+                showPage('registrationPage');
+            }
+        });
+
+        settingsNavBtn.addEventListener('click', function() {
+            showPage('settingsPage');
+        });
+
+        registrationNavBtn.addEventListener('click', function() {
+            showPage('registrationPage');
+        });
+
+        goToLoginBtn.addEventListener('click', function() {
+            showPage('loginPage');
+        });
+
+        goToRegBtn.addEventListener('click', function() {
+            showPage('registrationPage');
+        });
+
+        jobPostBtn.addEventListener('click', function() {
+            if (!currentUser || currentUser.type !== 'কনট্রাকটর') {
+                alert('শুধুমাত্র কনট্রাকটর জব পোস্ট করতে পারেন।');
+                return;
+            }
+            jobPostForm.reset();
+            jobPostForm.onsubmit = defaultJobSubmit;
+            const submitBtn = jobPostForm.querySelector('.form-btn');
+            submitBtn.textContent = '<i class="fas fa-check-circle"></i> পোস্ট সম্পন্ন';
+            showPage('jobPostPage');
+        });
+
+        userListBtn.addEventListener('click', function() {
+            showPage('userListPage');
+            renderUserList(userSearchInput.value);
+        });
+
+        contractorListBtn.addEventListener('click', function() {
+            showPage('contractorListPage');
+            renderContractorList(contractorSearchInput.value);
+        });
+
+        adminCreditPriceBtn.addEventListener('click', function() {
+            const newPrice = prompt(`বর্তমান ক্রেডিট মূল্য: ${creditPrice} টাকা। নতুন মূল্য লিখুন (শুধু সংখ্যা):`, creditPrice);
+            if (newPrice === null) return;
+            const price = parseInt(newPrice);
+            if (isNaN(price) || price < 1) {
+                alert('অনুগ্রহ করে ১ বা তার বেশি সংখ্যা দিন।');
+                return;
+            }
+            creditPrice = price;
+            alert(`ক্রেডিট মূল্য ${creditPrice} টাকা সেট করা হয়েছে।`);
+            updateTotalPrice();
+        });
+
+        // Back buttons
+        profileBackBtn.addEventListener('click', goBack);
+        regBackBtn.addEventListener('click', goBack);
+        loginBackBtn.addEventListener('click', goBack);
+        jobPostBackBtn.addEventListener('click', goBack);
+        jobDetailBackBtn.addEventListener('click', goBack);
+        settingsBackBtn.addEventListener('click', goBack);
+        an01LoginBackBtn.addEventListener('click', goBack);
+        anAdminBackBtn.addEventListener('click', goBack);
+        userListBackBtn.addEventListener('click', goBack);
+        contractorListBackBtn.addEventListener('click', goBack);
+        userDetailBackBtn.addEventListener('click', goBack);
+        customerServiceBackBtn.addEventListener('click', goBack);
+        adminSupportBackBtn.addEventListener('click', goBack);
+        creditPurchaseBackBtn.addEventListener('click', goBack);
+        adminPaymentMethodsBackBtn.addEventListener('click', goBack);
+        adminCreditRequestsBackBtn.addEventListener('click', goBack);
+
+        jobPostForm.onsubmit = defaultJobSubmit;
+
+        userSearchInput.addEventListener('input', function() {
+            renderUserList(this.value);
+        });
+        contractorSearchInput.addEventListener('input', function() {
+            renderContractorList(this.value);
+        });
+
+        // ------ init ------
+        showPage('dashboardPage', false);
+        pageStack = ['dashboardPage'];
+        loadAllData();
+
+        if (!searchWrapper.classList.contains('active')) {
+            searchTrigger.style.display = 'flex';
+        }
+
+        adminMsgActions.style.display = 'none';
+
+        // Make functions global for inline onclick
+        window.selectPaymentMethod = selectPaymentMethod;
+        window.editPaymentMethod = editPaymentMethod;
+        window.deletePaymentMethod = deletePaymentMethod;
+        window.approveCreditRequest = approveCreditRequest;
+        window.deleteCreditRequest = deleteCreditRequest;
+        window.deleteAllSupportInfo = deleteAllSupportInfo;
+    </script>
+</body>
+</html>
